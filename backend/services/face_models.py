@@ -2,7 +2,7 @@
 
 MODELS = {
     "arcface-mobilefacenet-w600k-v1": {
-        "label": "MobileFaceNet (ArcFace w600k)", "file": "w600k_mbf.onnx",
+        "label": "InsightFace Buffalo S/SC · MobileFaceNet", "file": "w600k_mbf.onnx",
         "dimensions": 512, "normalization": "arcface", "threshold": 0.40,
     },
     "sface-2021dec-int8-v1": {

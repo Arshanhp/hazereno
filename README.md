@@ -22,12 +22,14 @@
 
 | مدل | شناسه `FACE_MODEL_ID` | فایل مورد انتظار | ابعاد |
 |---|---|---|---|
-| MobileFaceNet / ArcFace w600k | `arcface-mobilefacenet-w600k-v1` | `w600k_mbf.onnx` | 512 |
+| Buffalo S/SC · MobileFaceNet | `arcface-mobilefacenet-w600k-v1` | `w600k_mbf.onnx` | 512 |
 | SFace 2021dec INT8 | `sface-2021dec-int8-v1` | `sface_2021dec_int8.onnx` | 128 |
 | EdgeFace XS gamma 0.6 | `edgeface-xs-gamma06-v1` | `edgeface_xs_gamma_06.onnx` | 512 |
 | EdgeFace XXS | `edgeface-xxs-v1` | `edgeface_xxs.onnx` | 512 |
 
 تشخیص و نقاط چهره با Human.js انجام می‌شود. استخراج بردار روی مرورگر با مدل انتخاب‌شده انجام می‌شود. چهار مدل در یک درخواست با هم ترکیب نمی‌شوند.
+
+فایل `w600k_mbf.onnx` بخش شناسایی چهره در بسته‌های Buffalo S و Buffalo SC از InsightFace است. حاضرینو از همین بخش استفاده می‌کند و تشخیص چهره را به Human.js می‌سپارد. سایر اجزای بسته Buffalo مانند SCRFD همراه پروژه نیستند. شناسه قبلی مدل برای حفظ سازگاری پروفایل‌های ثبت‌شده حفظ شده است.
 
 ### نصب وزن مدل
 
