@@ -226,14 +226,12 @@ def test_integrated_attendance_and_excuse_flow(monkeypatch):
         assert report["excused_absence"] == 1
 
         # Changing the configured face model forces re-enrollment while preserving course/attendance history.
-        new_model = "test-mobileface-v2"
-        key = "FACE_DIMENSIONS_TEST_MOBILEFACE_V2"
-        monkeypatch.setenv(key, "512")
+        new_model = "sface-2021dec-v1"
         monkeypatch.setattr(config, "FACE_MODEL_ID", new_model)
         check_profile = client.get("/api/face-reference", headers=tma(1)).json()
         assert check_profile["requires_reregistration"] and check_profile["reason"] == "model_changed"
         refresh = client.post("/api/face-reference", headers=tma(1), json={
-            "consent": True, "face_model": new_model, "face_embeddings": [vec(11), vec(12), vec(13)]
+                "consent": True, "face_model": new_model, "face_embeddings": [vec(11, 128), vec(12, 128), vec(13, 128)]
         })
         assert refresh.status_code == 200, refresh.text
         assert refresh.json()["model_name"] == new_model and refresh.json()["samples"] == 3

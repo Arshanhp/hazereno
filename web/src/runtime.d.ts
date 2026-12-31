@@ -24,7 +24,7 @@ declare namespace JSX {
 }
 interface Window {
   Telegram?: { WebApp?: { initData?: string; initDataUnsafe?: { user?: { id: number; first_name?: string; last_name?: string; username?: string; photo_url?: string } }; ready?: () => void; expand?: () => void; close?: () => void; colorScheme?: string } };
-  FaceEngine?: { extract: (input: any, human: any) => Promise<any>; init?: () => Promise<any>; modelName: string; dimensions: number; };
+  FaceEngine?: { extract: (input: any, human: any) => Promise<any>; init?: () => Promise<any>; getContract: () => Promise<any>; };
   Human?: any;
   Hands?: any;
 }

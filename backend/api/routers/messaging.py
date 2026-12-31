@@ -18,7 +18,8 @@ async def submit_voice(session_code:str,file:UploadFile=File(...),consent:bool=F
     raw=await file.read(5*1024*1024+1)
     if not raw or len(raw)>5*1024*1024: raise err(413,"حداکثر حجم ویس ۵ مگابایت است.","audio_too_large")
     ext="webm" if "webm" in mime else "ogg" if "ogg" in mime or "opus" in mime else "audio"
-    name=f"submission-{session['id']}-{st['id']}-{uuid.uuid4().hex}.{ext}"; path=os.path.join(AUDIO_DIR,name)
+    os.makedirs(audio_dir(), exist_ok=True)
+    name=f"submission-{session['id']}-{st['id']}-{uuid.uuid4().hex}.{ext}"; path=os.path.join(audio_dir(),name)
     with open(path,"wb") as f:f.write(raw)
     timestamp=now()
     conn.execute("INSERT INTO voice_submissions(session_id,student_id,audio_path,kind,status,created_at) VALUES(?,?,?,'message','pending',?)",
@@ -70,7 +71,7 @@ def list_voice_submissions(session_id:int,teacher=Depends(current_teacher),conn=
 def get_voice_audio(submission_id:int,teacher=Depends(current_teacher),conn=Depends(get_conn)):
     r=conn.execute("SELECT v.audio_path,s.course_id FROM voice_submissions v JOIN sessions s ON s.id=v.session_id JOIN courses c ON c.id=s.course_id WHERE v.id=? AND c.teacher_id=?",(submission_id,teacher["id"])).fetchone()
     if not r: raise err(404,"ویس پیدا نشد.","not_found")
-    path=os.path.realpath(os.path.join(AUDIO_DIR,os.path.basename(r["audio_path"])))
+    path=os.path.realpath(os.path.join(audio_dir(),os.path.basename(r["audio_path"])))
     if not os.path.isfile(path): raise err(404,"فایل پیدا نشد.","not_found")
     return FileResponse(path,media_type="audio/webm",headers={"Cache-Control":"private, no-store"})
 

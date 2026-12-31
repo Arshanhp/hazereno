@@ -1,16 +1,29 @@
-/* ArcFace pipeline: Human.js detection/mesh -> quality -> 5-point alignment -> ONNX MobileFaceNet -> L2-normalized embedding. */
+/* Human.js detection -> quality -> 5-point alignment -> configured ONNX encoder. */
 (() => {
   "use strict";
   const HUMAN_BASE = "/human/";
   const ORT_BASE = "/onnxruntime/";
-  const MODEL_URL = "/models/face/w600k_mbf.onnx";
-  const MODEL_NAME = "arcface-mobilefacenet-w600k-v1";
   const SIZE = 112;
   const MAX_SIDE = 1600;
   // Standard ArcFace 112x112 landmark template: left eye, right eye, nose, left mouth, right mouth.
   const TEMPLATE = [[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366], [41.5493, 92.3655], [70.7299, 92.2041]];
   let ortApi = null;
   let sessionPromise = null;
+  let contractPromise = null;
+
+  function getContract() {
+    if (!contractPromise) contractPromise = (async () => {
+      const response = await fetch("/api/face-model", { cache: "no-store" });
+      if (!response.ok) throw new Error("دریافت تنظیمات مدل چهره ناموفق بود.");
+      const model = await response.json();
+      if (!model.id || !/^\/models\/face\/[a-zA-Z0-9_.-]+\.onnx$/.test(model.url) ||
+          ![128, 512].includes(model.dimensions) || !["arcface", "rgb255"].includes(model.normalization)) {
+        throw new Error("تنظیمات مدل چهره معتبر نیست.");
+      }
+      return Object.freeze(model);
+    })().catch(error => { contractPromise = null; throw error; });
+    return contractPromise;
+  }
 
   const loadScript = src => new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -27,8 +40,9 @@
       ortApi.env.wasm.wasmPaths = ORT_BASE;
       ortApi.env.wasm.numThreads = 1;
       ortApi.env.wasm.proxy = false;
-      const response = await fetch(MODEL_URL, { cache: "force-cache" });
-      if (!response.ok) throw new Error("فایل مدل ArcFace روی سرور پیدا نشد. اسکریپت deploy/fetch_client_models.sh را اجرا کن.");
+      const model = await getContract();
+      const response = await fetch(model.url, { cache: "no-cache" });
+      if (!response.ok) throw new Error("فایل مدل چهره روی سرور نصب نشده است.");
       const modelBuffer = await response.arrayBuffer();
       const session = await ortApi.InferenceSession.create(modelBuffer, { executionProviders: ["wasm"] });
       if (!session.inputNames?.length || !session.outputNames?.length) throw new Error("ساختار ورودی/خروجی مدل ArcFace معتبر نیست.");
@@ -106,13 +120,14 @@
     if(confidence<0.65) issues.push("اطمینان تشخیص چهره پایین است؛ عکس واضح‌تری بگیر.");
     return {ok:issues.length===0,issues,face_size_px:Math.round(faceSize),blur_score:Math.round(blur),brightness:Math.round(brightness),yaw:Math.round(yaw),pitch:Math.round(pitch),roll:Math.round(roll),confidence};
   }
-  function preprocess(aligned) {
+  function preprocess(aligned, normalization) {
     const { data } = aligned.getContext("2d", { willReadFrequently: true }).getImageData(0,0,SIZE,SIZE);
     const plane=SIZE*SIZE,out=new Float32Array(3*plane);
     for(let i=0;i<plane;i++){
-      out[i]=(data[i*4]-127.5)/127.5;
-      out[plane+i]=(data[i*4+1]-127.5)/127.5;
-      out[2*plane+i]=(data[i*4+2]-127.5)/127.5;
+      const scale = value => normalization === "rgb255" ? value : (value-127.5)/127.5;
+      out[i]=scale(data[i*4]);
+      out[plane+i]=scale(data[i*4+1]);
+      out[2*plane+i]=scale(data[i*4+2]);
     }
     return out;
   }
@@ -133,14 +148,15 @@
     const aligned=alignFace(canvas,fivePoints(face.mesh));
     const quality=qualityCheck(aligned,face,faces.length);
     if(!quality.ok) throw new Error(quality.issues.join(" "));
+    const model=await getContract();
     const session=await initRuntime();
-    const tensor=new ortApi.Tensor("float32",preprocess(aligned),[1,3,SIZE,SIZE]);
+    const tensor=new ortApi.Tensor("float32",preprocess(aligned,model.normalization),[1,3,SIZE,SIZE]);
     const output=await session.run({[session.inputNames[0]]:tensor});
     const raw=output[session.outputNames[0]].data;
-    if(raw.length!==512) throw new Error("ابعاد بردار مدل با ArcFace ۵۱۲ بعدی مطابقت ندارد.");
+    if(!raw || raw.length!==model.dimensions) throw new Error("ابعاد خروجی مدل با تنظیمات سرور مطابقت ندارد.");
     const embedding=normalize(raw);
-    return {embedding,model_name:MODEL_NAME,dimensions:embedding.length,quality,aligned_canvas:aligned};
+    return {embedding,model_name:model.id,dimensions:embedding.length,quality,aligned_canvas:aligned};
   }
 
-  window.FaceEngine = Object.freeze({ extract, init: initRuntime, modelName: MODEL_NAME, dimensions: 512, modelUrl: MODEL_URL });
+  window.FaceEngine = Object.freeze({ extract, init: initRuntime, getContract });
 })();

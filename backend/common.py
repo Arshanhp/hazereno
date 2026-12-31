@@ -368,8 +368,8 @@ import wave
 import struct
 import urllib.request
 
-AUDIO_DIR = os.path.join(config.PHOTO_DIR, "audio")
-os.makedirs(AUDIO_DIR, exist_ok=True)
+def audio_dir():
+    return os.path.join(config.PHOTO_DIR, "audio")
 
 class RosterIn(BaseModel):
     student_number: str = Field(min_length=3, max_length=20)
@@ -540,8 +540,8 @@ def _notify_channel(conn, session_id, student_id, method="face", audio_path=None
             if pp.startswith(os.path.realpath(config.PHOTO_DIR)+os.sep) and os.path.isfile(pp):
                 _telegram_upload("sendPhoto",s["report_chat_id"],"photo",pp,caption=text)
         if allow_audio:
-            ap=os.path.realpath(os.path.join(AUDIO_DIR,os.path.basename(audio_path)))
-            if ap.startswith(os.path.realpath(AUDIO_DIR)+os.sep) and os.path.isfile(ap):
+            ap=os.path.realpath(os.path.join(audio_dir(),os.path.basename(audio_path)))
+            if ap.startswith(os.path.realpath(audio_dir())+os.sep) and os.path.isfile(ap):
                 _telegram_upload("sendVoice",s["report_chat_id"],"voice",ap,caption=text + "\n\nویس اعلام حضور؛ ارسال با رضایت دانشجو")
     except Exception as e: print("channel notification failed", str(e)[:200], flush=True)
 
