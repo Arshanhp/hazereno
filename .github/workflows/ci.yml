@@ -23,4 +23,6 @@ jobs:
         working-directory: web
       - run: CHROME_PATH="$(command -v google-chrome)" npm run test:mobile
         working-directory: web
+      - run: CHROME_PATH="$(command -v google-chrome)" npm run test:camera
+        working-directory: web
       - run: bash -n deploy/install.sh && bash -n deploy/fetch_client_models.sh && bash -n deploy/fetch_human.sh

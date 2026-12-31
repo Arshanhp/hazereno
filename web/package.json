@@ -7,7 +7,8 @@
     "dev": "node scripts/dev.cjs",
     "build": "tsc -p tsconfig.json && node scripts/copy-build.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:mobile": "node ../tests/mobile-ui.cjs"
+    "test:mobile": "node ../tests/mobile-ui.cjs",
+    "test:camera": "node ../tests/camera-browser.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.1",
