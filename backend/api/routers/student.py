@@ -1,6 +1,7 @@
 """HTTP router for the student domain. Business helpers are imported from common/service modules."""
 from fastapi import APIRouter
 from services.face_recognition import supported_models, dimensions_for
+from services.face_models import model_contract
 from services.absence_excuses import create_excuse, AbsenceExcuseError
 from services.attendance import challenge_result_matches, record_attendance, DuplicateAttendance
 from common import *
@@ -11,6 +12,14 @@ router = APIRouter()
 @router.get("/api/health")
 def health():
     return {"status": "ok"}
+
+@router.get("/api/face-model")
+def active_face_model():
+    """Public inference contract. Model weights are served from the same origin."""
+    model = model_contract(config.FACE_MODEL_ID)
+    return {"id": config.FACE_MODEL_ID, "label": model["label"],
+            "url": "/models/face/" + model["file"], "dimensions": model["dimensions"],
+            "normalization": model["normalization"]}
 
 @router.get("/api/me")
 def me(user=Depends(current_tg_user), conn=Depends(get_conn)):

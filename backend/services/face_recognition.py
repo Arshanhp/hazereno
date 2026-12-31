@@ -3,24 +3,14 @@ from __future__ import annotations
 import math
 from typing import Iterable, Sequence
 import config
+from services.face_models import MODELS, model_contract
 
 ARCFACE_MODEL_ID = "arcface-mobilefacenet-w600k-v1"
 def supported_models() -> set[str]:
-    """Configured model allow-list; a new model can be enabled without editing HTTP routers."""
-    import os
-    configured={item.strip() for item in os.getenv("FACE_SUPPORTED_MODELS", "").split(",") if item.strip()}
-    configured.add(ARCFACE_MODEL_ID)
-    configured.add(config.FACE_MODEL_ID)
-    return configured
+    return set(MODELS)
 
 def dimensions_for(model_name: str) -> int:
-    import os
-    key="FACE_DIMENSIONS_"+"".join(ch if ch.isalnum() else "_" for ch in model_name).upper()
-    raw=os.getenv(key, os.getenv("FACE_EMBEDDING_DIMENSIONS", "512"))
-    try: value=int(raw)
-    except (ValueError,TypeError): value=512
-    if not 64 <= value <= 2048: raise ValueError("ابعاد مدل چهره نامعتبر است.")
-    return value
+    return model_contract(model_name)["dimensions"]
 
 class FaceModelMismatch(ValueError):
     """Raised when embeddings from different models/dimensions are compared."""
@@ -35,10 +25,10 @@ def threshold_for(model_name: str) -> float:
     raw = os.getenv(env_key)
     try:
         threshold = float(raw) if raw is not None else (
-            config.FACE_THRESHOLD if model_name == ARCFACE_MODEL_ID else 0.40
+            config.FACE_THRESHOLD if model_name == ARCFACE_MODEL_ID else model_contract(model_name)["threshold"]
         )
     except (TypeError, ValueError):
-        threshold = 0.40
+        raise ValueError(f"Invalid cosine threshold for {model_name}")
     if not -1.0 <= threshold <= 1.0:
         raise ValueError(f"Invalid cosine threshold for {model_name}")
     return threshold
