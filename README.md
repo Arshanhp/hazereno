@@ -1,115 +1,110 @@
-# سامانهٔ حضور و غیاب Telegram Mini App
+# حاضرینو | Hazereno
 
-نسخهٔ بازآرایی‌شده با FastAPI، SQLite و فرانت‌اند سبک فارسی. نقطهٔ ورود ASGI (`backend/main.py`) فقط اپ را می‌سازد و روترهای دامنه را وصل می‌کند. مستندات کامل مسیرها، ورودی‌ها و خروجی‌ها در [`docs/API.md`](docs/API.md) است.
+[![CI](https://github.com/Arshanhp/hazereno/actions/workflows/ci.yml/badge.svg)](https://github.com/Arshanhp/hazereno/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## ساختار پروژه
+سامانه فارسی حضور و غیاب دانشگاهی با Telegram Mini App، رابط واکنش‌گرا و تشخیص چهره روی دستگاه.
 
-```text
-attendance-miniapp/
-├── backend/
-│   ├── main.py                 # فقط ساخت FastAPI و اتصال routerها
-│   ├── api/routers/             # HTTP endpoints: student, teacher, courses, sessions, messaging, reports, admin
-│   ├── services/                # قوانین دامنهٔ مشترک و مستقل از UI/HTTP
-│   │   ├── attendance.py        # کنترل نتیجه چالش و درج رکورد حضور
-│   │   ├── session_lifecycle.py # بستن جلسه و ثبت غیبت‌های باقیمانده از روی دفتر درس
-│   │   ├── absence_excuses.py   # ثبت/بررسی غیبت موجه
-│   │   ├── face_recognition.py  # اعتبارسنجی، هم‌مدل بودن و cosine similarity بردارها
-│   │   ├── rotating_codes.py   # کد چرخشی HMAC با راز جلسه
-│   │   └── notifications.py    # اعلان داخل برنامه و ارسال تلاش‌شده به تلگرام
-│   ├── features/                # رجیستری قابل توسعهٔ تنظیمات هر درس
-│   ├── db.py, config.py, security.py
-│   └── test_smoke.py
-├── frontend/
-│   ├── face-engine.js           # Human.js → Quality → Alignment → ArcFace ONNX → Embedding
-│   ├── app.js, index.html       # رابط دانشجو و چالش دست
-│   ├── teacher.js, teacher.html # رابط سبک استاد/مدیر
-│   ├── human/, mediapipe/, onnxruntime/  # هنگام استقرار به صورت local نصب می‌شوند
-│   └── models/face/             # وزن مدل مجاز باید در این مسیر قرار گیرد
-├── docs/API.md
-└── deploy/
+## امکانات
+
+- ثبت‌نام دانشجو با رضایت و ۳ تا ۵ نمونه بردار چهره
+- ثبت حضور با تطبیق چهره، چالش تصادفی انگشت و جهت سر
+- GPS اختیاری، محدوده مجاز و کد چرخشی جلسه
+- مدیریت درس، دفتر دانشجویان، ثبت دستی و تأخیر
+- غیبت موجه با درخواست دانشجو و بررسی استاد
+- اعلان تلگرام، پیام درس، عکس تخته و ویس توضیحی اختیاری
+- گزارش CSV و Excel با تفکیک غیبت موجه
+- پنل مدیر برای مدیریت حساب‌ها
+
+## مدل‌های چهره
+
+چهار پروفایل تشخیص هویت با ONNX Runtime Web پشتیبانی می‌شوند. در هر استقرار یک مدل فعال است و دانشجویان باید بردار مرجع همان مدل را داشته باشند. وزن‌ها همراه مخزن توزیع نمی‌شوند.
+
+| مدل | شناسه `FACE_MODEL_ID` | فایل مورد انتظار | ابعاد |
+|---|---|---|---|
+| MobileFaceNet / ArcFace w600k | `arcface-mobilefacenet-w600k-v1` | `w600k_mbf.onnx` | 512 |
+| SFace 2021dec INT8 | `sface-2021dec-int8-v1` | `sface_2021dec_int8.onnx` | 128 |
+| EdgeFace XS gamma 0.6 | `edgeface-xs-gamma06-v1` | `edgeface_xs_gamma_06.onnx` | 512 |
+| EdgeFace XXS | `edgeface-xxs-v1` | `edgeface_xxs.onnx` | 512 |
+
+تشخیص و نقاط چهره با Human.js انجام می‌شود. استخراج بردار روی مرورگر با مدل انتخاب‌شده انجام می‌شود. چهار مدل در یک درخواست با هم ترکیب نمی‌شوند.
+
+### نصب وزن مدل
+
+فایل مجاز مدل را در `frontend/models/face/` قرار دهید و `FACE_MODEL_ID` را در محیط سرویس تنظیم کنید. برای بررسی قرارداد ورودی و خروجی، در یک محیط مجازی `numpy` و `onnxruntime` را نصب کنید و اجرا کنید.
+
+```bash
+python scripts/check_face_model.py sface-2021dec-int8-v1 frontend/models/face/sface_2021dec_int8.onnx
 ```
 
-روترها در لایهٔ HTTP اعتبارسنجی ورودی و پاسخ‌ها را مدیریت می‌کنند. قواعد قابل استفادهٔ مجدد مانند تطبیق چهره، کد چرخشی، اعتبارسنجی چالش، بستن جلسه، ثبت غیبت‌های نهایی و چرخهٔ درخواست غیبت موجه در `services` قرار دارند. تنظیمات قابلیت‌های هر درس در `features/<capability>/feature.py` تعریف می‌شوند؛ برای افزودن یک تنظیم قابلیت جدید، یک پکیج با `feature.py`، `key`, `defaults`, `validator` و عنوان تعریف کنید. رجیستری به‌صورت خودکار آن را کشف می‌کند و API عمومی `feature-settings` آن را در تنظیمات هر درس در دسترس می‌گذارد.
+منابع مدل‌ها
 
-## قابلیت‌ها
+- [InsightFace](https://github.com/deepinsight/insightface) برای MobileFaceNet. وزن‌های ازپیش‌آموزش‌دیده ممکن است محدودیت پژوهشی داشته باشند. مجوز دقیق وزن را بررسی کنید.
+- [OpenCV Zoo SFace INT8](https://github.com/opencv/opencv_zoo/blob/main/models/face_recognition_sface/face_recognition_sface_2021dec_int8.onnx) با مجوز اعلام‌شده Apache-2.0. نام فایل دانلودشده را به `sface_2021dec_int8.onnx` تغییر دهید. شرایط استفاده و داده آموزشی را برای کاربرد خود بررسی کنید.
+- [EdgeFace](https://github.com/otroshi/edgeface) برای XS و XXS با مجوز BSD-3-Clause مخزن کد. مجوز checkpoint و داده آموزشی را جداگانه بررسی کنید.
 
-- ثبت‌نام دانشجو با ۳ تا ۵ نمونهٔ چهرهٔ باکیفیت؛ فقط بردار ویژگی به API ارسال می‌شود، عکس مرجع خام در مرورگر پردازش می‌شود.
-- خط لولهٔ چهره: تشخیص Human.js، بررسی تک‌چهره بودن/اندازه/تاری/نور/زاویه، هم‌ترازی پنج نقطه به ۱۱۲×۱۱۲، تولید بردار ArcFace با `onnxruntime-web` و مقایسهٔ cosine. همهٔ کتابخانه‌ها و وزن‌ها از همان سرور وب ارائه می‌شوند.
-- مدل و ابعاد کنار بردارها ذخیره می‌شود؛ بردارهای مدل متفاوت با هم مقایسه نمی‌شوند. تغییر `FACE_MODEL_ID` مسیر ثبت مجدد چهره را فعال می‌کند.
-- چالش سروری دست ۱ تا ۵ انگشت و جهت چرخش سر؛ MediaPipe Hands روی دستگاه اجرا می‌شود، نتایج چند فریم پایدار می‌شوند، و سرور با مقدار چالش/مهلت/تلاش‌ها تطبیق را انجام می‌دهد.
-- GPS هنگام ایجاد جلسه خاموش؛ استاد می‌تواند GPS اجباری و اجازه رد GPS هنگام اختلال را جداگانه تنظیم کند.
-- کد چرخشی جلسه، اختیاری و پیش‌فرض خاموش؛ بازه ۳۰ تا ۶۰ ثانیه، راز جدا برای هر جلسه، و پذیرش کد جاری/قبلی.
-- ثبت دستی حاضر/غایب/تأخیر با شماره دانشجویی و دلیل؛ `کلاس‌های من`؛ دفتر کلاس؛ اعلان غیبت و درخواست متنی غیبت موجه؛ نتیجهٔ تأیید یا رد داخل برنامه و تلگرام.
-- کانال مجزا برای هر درس، عکس دوربین پشت برای شواهد، عکس تخته، خلاصهٔ متنی/ویس توضیحی و گزارش CSV/XLSX. شیت `آمار وضعیت` غیبت موجه را جدا می‌شمارد.
-- هیچ نمونه‌برداری هویتی صدا یا امتیاز شباهت گوینده وجود ندارد. ویس توضیحی اختیاری و با رضایت صریح ارسال می‌شود و فقط برای بازبینی استاد است.
-- پنل مدیریت استادان و دانشجویان. مدیر از همان فرم ورود استاد استفاده می‌کند و دسترسی مدیریتی فقط سمت سرور بررسی می‌شود.
+برای تبدیل checkpoint مجاز EdgeFace به ONNX، از نسخه محلی مخزن رسمی EdgeFace و وابستگی‌های آن به همراه `torch`، `onnx`، `onnxruntime` و `numpy` استفاده کنید.
 
-## نیازمندی مدل چهره و مجوز
-
-فایل مدل `w600k_mbf.onnx` داخل ZIP گنجانده نشده است؛ به‌جای توزیع خودکار وزن‌هایی که شرایط مجوزشان مناسب پروژه نیست، باید وزن دارای مجوز استفادهٔ موردنظر را خودت فراهم کنی و در مسیر زیر قرار بدهی:
-
-```text
-frontend/models/face/w600k_mbf.onnx
+```bash
+python scripts/export_edgeface.py --source /path/to/edgeface --checkpoint /path/to/edgeface_xxs.pt --variant edgeface_xxs --output frontend/models/face/edgeface_xxs.onnx
 ```
 
-`face-engine.js` در مسیر `/models/face/w600k_mbf.onnx` آن را از همان origin بارگذاری می‌کند. در صورتی که مدل دیگری انتخاب شود، باید شناسه و پیش‌پردازش/ابعاد آن را فقط در ماژول `frontend/face-engine.js` هماهنگ کنی و مقدار `FACE_MODEL_ID`/آستانهٔ مختص همان مدل را در `/etc/attendance.env` تنظیم کنی. شناسهٔ جدید به‌طور خودکار مسیر ثبت مجدد را فعال می‌کند.
+اسکریپت خروجی ONNX را با خروجی PyTorch مقایسه می‌کند. برای XS مقدار variant را `edgeface_xs_gamma_06` و نام خروجی را مطابق جدول قرار دهید.
 
-وزن‌های pretrained منتشرشدهٔ InsightFace ممکن است فقط برای پژوهش غیرتجاری مجاز باشند. پیش از استفادهٔ تجاری یا سازمانی، مجوز دقیق وزن را بررسی کن یا مدل دارای مجوز مناسب انتخاب کن. آستانهٔ cosine پیش‌فرض `0.40` است؛ این مقدار «احتمال هویت» نیست و باید با عکس‌های واقعی، false accept و false reject کالیبره شود.
+در محیط عملیاتی می‌توانید `FACE_MODEL_SHA256` را با SHA-256 فایل فعال تنظیم کنید. سرور هنگام شروع و مرورگر هنگام بارگذاری، هش را بررسی می‌کنند. با تغییر شناسه مدل، ثبت مجدد چهره خودکار درخواست می‌شود. هنگام تعویض وزن با همان شناسه، پیش از بهره‌برداری ثبت مجدد همه نمونه‌ها را برنامه‌ریزی کنید. آستانه cosine باید با داده واقعی کالیبره شود. مقدار پیش‌فرض هر مدل صرفاً نقطه شروع است.
 
 ## اجرای محلی
 
+پیش‌نیازها Python 3.10+، Node.js 22+ و محیط Bash برای نصب کتابخانه‌های مرورگر هستند.
+
 ```bash
-cd backend
-python3 -m venv .venv
+python -m venv .venv
+# Linux / macOS
 source .venv/bin/activate
-pip install -r requirements.txt httpx pytest
-export BOT_TOKEN='توکن ربات آزمایشی'
-export DB_PATH=/tmp/attendance.db PHOTO_DIR=/tmp/attendance-photos
-export FRONTEND_DIR=../frontend ALLOW_DEV_AUTH=1
-python -m pytest -q
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install -r backend/requirements.txt pytest httpx
+bash deploy/fetch_human.sh frontend/human
+bash deploy/fetch_client_models.sh
+```
+
+وزن مدل انتخابی را طبق جدول نصب کنید. اسکریپت‌های بالا کتابخانه‌های مرورگر را نصب می‌کنند. سپس از ریشه پروژه در Linux اجرا کنید.
+
+```bash
+export BOT_TOKEN='YOUR_TELEGRAM_BOT_TOKEN'
+export DB_PATH="$PWD/work-data/attendance.db" PHOTO_DIR="$PWD/work-data/photos"
+export FRONTEND_DIR="$PWD/frontend"
+mkdir -p work-data
+cd backend
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-`ALLOW_DEV_AUTH=1` فقط برای توسعهٔ لوکال است؛ روی سرور اینترنتی باید `0` باشد. برای آزمایش کامل مرورگر، ابزارهای جاوااسکریپت را نصب کن:
-
-```bash
-bash ../deploy/fetch_human.sh ../frontend/human
-bash ../deploy/fetch_client_models.sh
-```
-
-این اسکریپت‌ها Human.js و مدل‌های آن، ONNX Runtime Web و MediaPipe Hands را در پوشه‌های فرانت‌اند می‌گذارند. وزن مدل چهره را جداگانه با مجوز مناسب قرار بده. مرورگر/Telegram Mini App به HTTPS برای دسترسی دوربین نیاز دارد.
-
-## استقرار روی Ubuntu
-
-```bash
-sudo DOMAIN=attendance.example.com EMAIL=admin@example.com bash deploy/install.sh
-```
-
-نصب‌کننده Nginx، HTTPS، محیط Python، سرویس API و bot و پشتیبان‌گیری زمان‌بندی‌شده را تنظیم می‌کند. برای مدل چهره، وزن مجاز را در `/var/www/attendance/frontend/models/face/w600k_mbf.onnx` قرار بده. فایل تنظیمات محرمانه در `/etc/attendance.env` است؛ آن را منتشر نکن. برای ساخت حساب‌ها از `attendance-manage create-teacher USERNAME` و `attendance-manage create-admin USERNAME` استفاده کن.
-
-## تست و محدودیت‌ها
-
-```bash
-cd backend && python -m pytest -q
-node --check ../frontend/app.js
-node --check ../frontend/teacher.js
-node --check ../frontend/face-engine.js
-bash -n ../deploy/install.sh ../deploy/fetch_client_models.sh ../deploy/fetch_human.sh
-```
-
-تست خودکار جایگزین تست واقعی Android/iOS، مجوزهای دوربین و GPS داخل Telegram WebView و ارسال عکس/پیام به کانال نیست. چالش سمت مرورگر بازدارندهٔ ساده است و تضمین ضدتقلب قطعی نیست؛ برای تصمیم پرریسک، ارزیابی امنیتی مستقل لازم است. بردار چهره داده زیست‌سنجی است؛ رضایت روشن، محدودیت دسترسی، مدت نگهداری مناسب و رعایت مقررات محل استفاده ضروری است.
-
-
-## توسعهٔ فرانت‌اند حاضرینو (React + TypeScript)
-
-سورس React/TypeScript در `web/` و فایل‌های استاتیک قابل سرو در `frontend/` قرار دارند. برای توسعه، Node.js و npm را نصب کن، API را روی پورت ۸۰۰۰ بالا بیاور و از پوشه `web` اجرا کن:
+برای توسعه فرانت‌اند در ترمینال دیگر
 
 ```bash
 cd web
-npm install
+npm ci
 npm run dev
-npm run typecheck
-npm run build
 ```
 
-`npm run build` خروجی استاتیک `frontend/hazereno.js` و `frontend/hazereno.css` را می‌سازد؛ Nginx در استقرار فعلی همان پوشه `frontend/` را سرو می‌کند. APIها و مدل احراز هویت در `docs/API.md` مستند شده‌اند.
+رابط توسعه روی پورت 5173 است. ورود واقعی دانشجو به داده امضاشده تلگرام نیاز دارد. دوربین در مرورگر به HTTPS یا localhost نیاز دارد. احراز هویت توسعه فقط برای محیط محلی با `ALLOW_DEV_AUTH=1` فعال می‌شود.
+
+## استقرار و آزمون
+
+راهنمای استقرار Ubuntu در `deploy/install.sh` و نمونه تنظیمات در `deploy/attendance.env.example` است. پیش از اجرای نصب‌کننده، دامنه، HTTPS، توکن ربات و مسیرهای داده را بررسی کنید. تنظیمات تولید در `/etc/attendance.env` قرار می‌گیرند. پس از نصب، مدل مجاز را در مسیر frontend روی سرور قرار دهید و سرویس را با تنظیمات مدل فعال راه‌اندازی کنید.
+
+```bash
+cd backend && python -m pytest -q
+# از ریشه پروژه
+node --test tests/*.test.cjs
+cd web && npm ci && npm run typecheck && npm run build
+```
+
+مسیرهای API در [docs/API.md](docs/API.md) مستند شده‌اند. `/api/health` زنده بودن سرویس و `/api/ready` وجود فایل مدل فعال را بررسی می‌کند.
+
+## حریم خصوصی و محدودیت‌ها
+
+بردار چهره داده زیست‌سنجی است. رضایت، کنترل دسترسی، سیاست حذف و الزامات قانونی محل استفاده را پیش از بهره‌برداری بررسی کنید. چالش‌های سمت مرورگر و GPS ارسالی قابل جعل هستند. سامانه برای تصمیم‌های حساس به ارزیابی امنیتی مستقل و امکان بررسی دستی نیاز دارد. تست‌های خودکار جای آزمون دوربین و تلگرام روی دستگاه واقعی را نمی‌گیرند.
+
+## مجوز
+
+کد پروژه تحت [MIT](LICENSE) منتشر شده است. کتابخانه‌ها و وزن‌های مدل تابع مجوزهای خود هستند و مشمول تغییر مجوز این پروژه نمی‌شوند.
