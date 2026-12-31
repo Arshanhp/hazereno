@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const project = path.resolve(root, '..');
+const generated = path.join(project, 'frontend', 'hazereno.js');
+const stylesheet = path.join(root, 'src', 'styles.css');
+const faceEngine = path.join(project, 'frontend', 'face-engine.js');
+const publicDir = path.join(root, 'public');
+if (!fs.existsSync(generated)) throw new Error('Compiled frontend is missing. Run TypeScript build first.');
+fs.mkdirSync(publicDir, { recursive: true });
+fs.copyFileSync(generated, path.join(publicDir, 'hazereno.js'));
+fs.copyFileSync(generated, path.join(project, 'frontend', 'hazereno.js'));
+fs.copyFileSync(stylesheet, path.join(publicDir, 'hazereno.css'));
+if (fs.existsSync(faceEngine)) fs.copyFileSync(faceEngine, path.join(publicDir, 'face-engine.js'));
+fs.copyFileSync(stylesheet, path.join(project, 'frontend', 'hazereno.css'));
+console.log('حاضرینو: compiled JS/CSS copied to static frontend and Vite public directory.');

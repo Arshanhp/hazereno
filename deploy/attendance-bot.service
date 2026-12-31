@@ -1,0 +1,22 @@
+[Unit]
+Description=Attendance Telegram bot (long polling)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=attendance
+Group=attendance
+WorkingDirectory=/var/www/attendance/backend
+EnvironmentFile=/etc/attendance.env
+ExecStart=/usr/bin/python3 /var/www/attendance/backend/bot.py
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

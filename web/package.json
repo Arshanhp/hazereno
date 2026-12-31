@@ -1,0 +1,19 @@
+{
+  "name": "hazereno-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "حاضرینو — React + TypeScript frontend for Telegram attendance Mini App",
+  "scripts": {
+    "dev": "node scripts/dev.cjs",
+    "build": "tsc -p tsconfig.json && node scripts/copy-build.cjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3",
+    "vite": "^6.2.0"
+  },
+  "dependencies": {
+    "react": "16.0.0",
+    "react-dom": "16.0.1"
+  }
+}

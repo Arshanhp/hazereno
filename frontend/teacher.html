@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>پنل استاد</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>پنل استاد</h1>
+
+<!-- ورود -->
+<section id="loginBox">
+  <h2>ورود</h2>
+  <input id="username" type="text" placeholder="نام کاربری" autocomplete="username">
+  <input id="password" type="password" placeholder="رمز عبور" autocomplete="current-password">
+  <button id="loginBtn">ورود</button>
+  <div id="loginStatus" class="result hidden"></div>
+  <p class="small">برای ورود باید حساب کاربری از قبل برای شما ساخته شده باشد.</p>
+</section>
+
+<div id="panel" class="hidden">
+  <div class="row2">
+    <span id="who" class="small"></span>
+    <button id="logoutBtn" class="secondary small">خروج</button>
+  </div>
+
+  <section id="adminPanel" class="hidden">
+    <h2>مدیریت کاربران</h2><div id="adminStats" class="small"></div>
+    <h3>ایجاد حساب استاد</h3><div class="row2"><input id="newTeacherUsername" placeholder="نام کاربری استاد" autocomplete="off"><input id="newTeacherPassword" type="password" placeholder="رمز عبور حداقل ۸ نویسه" autocomplete="new-password"></div><button id="createTeacherAccount">ایجاد استاد</button><div id="adminTeacherStatus" class="small"></div><div id="adminTeacherRows"></div>
+    <h3>مدیریت دانشجویان</h3><input id="adminStudentSearch" placeholder="جست‌وجو بر اساس شماره یا نام"><button id="refreshAdminStudents" class="secondary">بارگذاری دانشجویان</button><div id="adminStudentRows"></div>
+  </section>
+
+  <!-- درس‌ها -->
+  <section>
+    <h2>درس‌ها</h2>
+    <div class="row2">
+      <input id="courseCode" type="text" placeholder="کد درس (مثلاً 1910044)">
+      <input id="courseName" type="text" placeholder="نام درس">
+      <button id="addCourse">افزودن درس</button>
+    </div>
+    <div id="courseStatus" class="small"></div>
+    <h3>کانال اختصاصی این درس</h3>
+    <p class="small">برای هر درس یک کانال خصوصی جداگانه در تلگرام بساز، ربات را مدیر آن کن و شناسه کانال را ثبت کن. ربات امکان ساخت خودکار کانال تلگرام را ندارد؛ این بخش کانال هر درس را به سامانه متصل می‌کند.</p>
+    <label>درس برای تنظیم کانال<select id="channelCourseSelect"></select></label>
+    <div class="row2"><input id="courseChannelId" type="text" dir="ltr" placeholder="شناسه کانال: @my_channel یا -1001234567890"><input id="courseChannelTitle" type="text" placeholder="نام دلخواه کانال"></div>
+    <button id="saveCourseChannel" class="secondary">ذخیره کانال این درس</button><div id="courseChannelStatus" class="small"></div><label>پیام به کانال درس<textarea id="courseChannelMessage" rows="2" placeholder="متن پیام برای گروه درس"></textarea></label><button id="sendCourseChannelMessage" class="secondary">ارسال پیام به کانال</button>
+    <h3>قابلیت‌های هر درس</h3>
+    <p class="small">تنظیم قابلیت‌ها برای همان درس ذخیره می‌شود و پیش‌فرض کد چرخشی خاموش است.</p>
+    <label>درس برای تنظیم قابلیت‌ها<select id="featureCourseSelect"></select></label>
+    <label class="row small"><input id="rotatingCodeEnabled" type="checkbox"> کد جلسهٔ چرخشی روی پروژکتور فعال باشد</label>
+    <label>تعویض خودکار کد (ثانیه)<input id="rotatingCodeInterval" type="number" min="30" max="60" step="1" value="45"></label>
+    <button id="saveCourseFeatures" class="secondary">ذخیره قابلیت‌های این درس</button><div id="courseFeaturesStatus" class="small"></div>
+  </section>
+
+  <!-- جلسه جدید -->
+  <section>
+    <h2>ایجاد جلسه جدید</h2>
+    <select id="courseSelect"></select>
+    <label class="row small"><input id="gpsRequired" type="checkbox"> GPS برای ثبت حضور این جلسه اجباری باشد</label>
+    <label class="row small"><input id="gpsSkipAllowed" type="checkbox"> اگر GPS اختلال داشت، دانشجو اجازه داشته باشد این مرحله را رد کند</label>
+    <p class="small">اگر این گزینه خاموش باشد، مختصات وارد نمی‌شود و دانشجو نیازی به اجازهٔ موقعیت مکانی ندارد.</p>
+    <div class="row2">
+      <label class="small">شعاع مجاز (متر)
+        <input id="radius" type="number" min="10" max="2000" value="100">
+      </label>
+      <label class="small">مدت جلسه (دقیقه)
+        <input id="duration" type="number" min="1" max="360" value="15">
+      </label>
+    </div>
+    <div class="row2">
+      <label class="small">عرض جغرافیایی
+        <input id="lat" type="text" inputmode="decimal" dir="ltr" placeholder="35.7052">
+      </label>
+      <label class="small">طول جغرافیایی
+        <input id="lon" type="text" inputmode="decimal" dir="ltr" placeholder="51.4028">
+      </label>
+    </div>
+    <button id="useMyLocation" class="secondary">📍 استفاده از موقعیت فعلی من (داخل کلاس باش)</button>
+    <div id="locStatus" class="small"></div>
+    <button id="createSession">ایجاد جلسه</button>
+    <div id="createStatus" class="result hidden"></div>
+  </section>
+
+  <!-- جلسه‌ها -->
+  <section>
+    <h2>جلسه‌های اخیر</h2>
+    <div id="sessionList" class="small">در حال بارگذاری...</div>
+  </section>
+
+  <!-- جزئیات جلسه -->
+  <section id="detail" class="hidden">
+    <h2 id="detailTitle"></h2>
+    <div class="row2">
+      <div>
+        <div class="small">کد حضور</div>
+        <div id="detailCode" class="code"></div>
+        <button id="refreshDisplayCode" type="button" class="secondary small">کد روی پروژکتور / به‌روزرسانی</button>
+        <div id="displayCodeMeta" class="small"></div>
+      </div>
+      <div>
+        <div class="small">حاضرین</div>
+        <div id="detailCount" class="big"></div>
+      </div>
+    </div>
+    <div id="detailMeta" class="small"></div>
+    <div class="row2">
+      <button id="endBtn" class="danger">پایان جلسه</button>
+      <button id="csvBtn" class="secondary">دانلود CSV</button>
+      <button id="xlsxBtn" class="secondary">دانلود Excel</button>
+      <button id="closeDetail" class="secondary">بستن</button>
+    </div>
+
+    <h2>تنظیمات همین جلسه</h2>
+    <div class="row2"><label><input type="checkbox" id="setGpsRequired"> GPS اجباری</label><label><input type="checkbox" id="setGpsSkipAllowed"> اجازه رد GPS در صورت اختلال</label></div>
+    <p class="small">برای فعال‌کردن GPS پس از ایجاد جلسه، مختصات زیر باید واقعی باشند.</p><div class="row2"><label>عرض جغرافیایی<input id="setGpsLatitude" dir="ltr" inputmode="decimal"></label><label>طول جغرافیایی<input id="setGpsLongitude" dir="ltr" inputmode="decimal"></label><label>شعاع مجاز (متر)<input id="setRadius" type="number" min="10" max="2000" value="100"></label></div>
+    <div class="row2"><label><input type="checkbox" id="setVoiceMessage"> دریافت ویس توضیحی دانشجو فعال باشد (اختیاری)</label><label><input type="checkbox" id="setSummaryEnabled"> خلاصه‌نویسی محتوای درس فعال باشد</label></div><p class="small">ویس صرفاً برای توضیح دانشجو است؛ مقایسه یا شناسایی صدا انجام نمی‌شود. خلاصه‌های دانشجو نیز از بخش بازبینی خلاصه‌ها قابل مشاهده‌اند.</p>
+    <div class="row2"><label><input type="checkbox" id="setPublishAudio"> اجازه انتشار صوت در کانال</label><label>حالت گزارش<select id="setPublishMode"><option value="each">هر حضور</option><option value="final">فقط نهایی</option><option value="both">هر دو</option><option value="off">خاموش</option></select></label></div>
+    <p class="small">عکس محیط کلاسِ هر ثبت حضور، همراه نام و شماره دانشجویی، به کانال اختصاصی درس ارسال می‌شود. حالت گزارش فقط پیام‌های متنی را کنترل می‌کند. کانال را یک‌بار از بخش «کانال اختصاصی این درس» تنظیم کن؛ لازم نیست برای هر جلسه دوباره واردش کنی.</p>
+    <div class="row2"><label>نگهداری فایل‌ها (روز)<input id="setRetention" type="number" min="1" max="3650" value="30"></label><button id="saveSessionSettings" class="secondary">ذخیره تنظیمات</button></div>
+    <div id="settingsStatus" class="small"></div>
+    <h2>عکس تخته</h2><input id="boardPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><button id="uploadBoardPhoto" class="secondary">ذخیره عکس تخته</button><div id="boardPhotoStatus" class="small"></div>
+    <h2>ویس‌های نیازمند بررسی</h2><button id="refreshVoices" class="secondary">بارگذاری ویس‌ها</button><div id="voiceSubmissions" class="small"></div>
+    <h2>درخواست‌های غیبت موجه</h2><button id="refreshExcuses" class="secondary">بارگذاری درخواست‌ها</button><div id="absenceExcuses" class="small"></div>
+    <h2>خلاصه‌های دانشجویان</h2><button id="refreshSummaries" class="secondary">بارگذاری خلاصه‌ها</button><div id="studentSummaries" class="small"></div>
+    <h2>پیام به دانشجو</h2><div class="row2"><input id="messageStudentNumber" placeholder="شماره دانشجویی"><input id="studentMessage" placeholder="متن پیام"></div><button id="sendStudentMessage" class="secondary">ارسال پیام خصوصی</button><div id="messageStatus" class="small"></div>
+    <h2>ثبت دستی حضور و غیاب</h2>
+    <p class="small">شماره دانشجویی را وارد کن؛ وضعیت و دلیل تغییر در گزارش ثبت می‌شود. برای دانشجویی که هنوز در برنامه ثبت‌نام نکرده، ابتدا او را به دفتر این درس اضافه کن.</p>
+    <div class="row2"><input id="manualStudentNumber" inputmode="numeric" placeholder="شماره دانشجویی"><select id="manualStatus"><option value="present">حاضر</option><option value="late">تأخیر</option><option value="absent">غایب</option></select></div>
+    <input id="manualReason" placeholder="دلیل ثبت یا اصلاح دستی (اجباری)">
+    <button id="saveManualAttendance" class="secondary">ثبت وضعیت دانشجو</button><div id="manualAttendanceStatus" class="small"></div>
+    <h2>دفتر دانشجویان درس</h2>
+    <div class="row2"><input id="rosterNumber" inputmode="numeric" placeholder="شماره دانشجویی"><input id="rosterFirstName" placeholder="نام"><input id="rosterLastName" placeholder="نام خانوادگی"></div>
+    <button id="addRosterStudent" class="secondary">افزودن به دفتر</button><div id="rosterStatus" class="small"></div><div id="rosterRows" class="small"></div>
+    <h2>حاضرین / غایبین</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>شماره دانشجویی</th><th>نام</th><th>ساعت</th><th>وضعیت</th><th>فاصله</th><th>چهره</th><th>عکس</th><th>مدیریت</th></tr></thead>
+      <tbody id="presentRows"></tbody>
+    </table></div>
+
+    <h2 style="margin-top:16px">تلاش‌های ناموفق</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>شماره دانشجویی</th><th>نام</th><th>ساعت</th><th>دلیل</th><th>جزئیات</th></tr></thead>
+      <tbody id="attemptRows"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<div id="photoModal" class="hidden card">
+  <img id="photoImg" class="preview" alt="عکس کلاس">
+  <button id="photoClose" class="secondary">بستن عکس</button>
+</div>
+
+<script src="teacher.js"></script>
+</body>
+</html>

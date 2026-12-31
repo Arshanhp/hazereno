@@ -1,0 +1,23 @@
+[Unit]
+Description=Attendance API (FastAPI)
+After=network.target
+
+[Service]
+Type=simple
+User=attendance
+Group=attendance
+WorkingDirectory=/var/www/attendance/backend
+EnvironmentFile=/etc/attendance.env
+# یک worker: محدودکننده نرخ درخواست در حافظه است و SQLite هم یک نویسنده می‌خواهد
+ExecStart=/var/www/attendance/backend/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/attendance
+
+[Install]
+WantedBy=multi-user.target
