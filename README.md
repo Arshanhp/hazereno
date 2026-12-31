@@ -14,7 +14,7 @@
 ![React](https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 
-[✨ پیش‌نمایش HTML](docs/preview.html) · [🎯 قابلیت‌ها](#-قابلیت‌ها) · [🧠 مدل‌های-چهره](#-مدل‌های-چهره) · [🚀 راه‌اندازی](#-راه‌اندازی-محلی) · [📚 API](docs/API.md)
+[✨ پیش‌نمایش زنده](https://arshanhp.github.io/hazereno/preview.html) · [🎯 قابلیت‌ها](#-قابلیت‌ها) · [🧠 مدل‌های-چهره](#-مدل‌های-چهره) · [🚀 راه‌اندازی](#-راه‌اندازی-محلی) · [📚 API](docs/API.md)
 
 </div>
 
@@ -24,7 +24,10 @@
 
 پیش‌نمایش مستقل HTML شامل داشبوردهای **مدیر، استاد و دانشجو** است. نقش را عوض کنید، منوها را باز کنید و جریان‌های نمونه را ببینید.
 
-فایل [docs/preview.html](docs/preview.html) را دانلود و در مرورگر باز کنید. این فایل بدون سرور اجرا می‌شود و فقط داده آزمایشی دارد. برای نمایش عمومی مستقیم در مرورگر می‌توان آن را روی یک میزبان استاتیک قرار داد.
+**[🚀 باز کردن پیش‌نمایش زنده در GitHub Pages](https://arshanhp.github.io/hazereno/preview.html)**  
+بدون نصب یا دانلود، نقش مدیر، استاد یا دانشجو را در مرورگر انتخاب کنید. پیش‌نمایش فقط داده آزمایشی دارد.
+
+[⬇️ دریافت فایل HTML](https://github.com/Arshanhp/hazereno/raw/refs/heads/main/docs/preview.html?download=1) · [مشاهده سورس](docs/preview.html)
 
 <details>
 <summary>🛡️ تصویر پنل مدیر</summary>
