@@ -5,10 +5,12 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 import config
 import db
+from services.model_assets import verify_model_pin
 from api.routers import student, teacher, courses, sessions, messaging, reports, admin
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    verify_model_pin()
     db.init_db()
     os.makedirs(config.PHOTO_DIR, exist_ok=True)
     yield

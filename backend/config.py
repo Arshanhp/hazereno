@@ -44,3 +44,5 @@ FACE_MODEL_ID = os.getenv("FACE_MODEL_ID", "arcface-mobilefacenet-w600k-v1").str
 FACE_THRESHOLD_ARCFACE_MOBILEFACENET_W600K_V1 = float(os.getenv("FACE_THRESHOLD_ARCFACE_MOBILEFACENET_W600K_V1", "0.40"))
 FACE_THRESHOLD = float(os.getenv("FACE_THRESHOLD", str(FACE_THRESHOLD_ARCFACE_MOBILEFACENET_W600K_V1)))
 ARCFACE_MODEL_PATH = os.getenv("ARCFACE_MODEL_PATH", os.path.join(os.path.dirname(__file__), "..", "frontend", "models", "face", "w600k_mbf.onnx"))
+FACE_MODEL_DIR = os.getenv("FACE_MODEL_DIR", os.path.join(os.path.dirname(__file__), "..", "frontend", "models", "face"))
+FACE_MODEL_SHA256 = os.getenv("FACE_MODEL_SHA256", "").strip().lower()

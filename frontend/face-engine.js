@@ -44,6 +44,12 @@
       const response = await fetch(model.url, { cache: "no-cache" });
       if (!response.ok) throw new Error("فایل مدل چهره روی سرور نصب نشده است.");
       const modelBuffer = await response.arrayBuffer();
+      if (model.sha256) {
+        if (!globalThis.crypto?.subtle) throw new Error("بررسی امنیت فایل مدل به HTTPS نیاز دارد.");
+        const hash = await crypto.subtle.digest("SHA-256", modelBuffer);
+        const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+        if (hex !== model.sha256) throw new Error("فایل مدل با نسخهٔ تأییدشده مطابقت ندارد.");
+      }
       const session = await ortApi.InferenceSession.create(modelBuffer, { executionProviders: ["wasm"] });
       if (!session.inputNames?.length || !session.outputNames?.length) throw new Error("ساختار ورودی/خروجی مدل ArcFace معتبر نیست.");
       const input = session.inputMetadata?.[0]?.dimensions;

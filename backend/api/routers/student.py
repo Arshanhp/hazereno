@@ -2,6 +2,8 @@
 from fastapi import APIRouter
 from services.face_recognition import supported_models, dimensions_for
 from services.face_models import model_contract
+from services.model_assets import active_asset
+from fastapi.responses import JSONResponse
 from services.absence_excuses import create_excuse, AbsenceExcuseError
 from services.attendance import challenge_result_matches, record_attendance, DuplicateAttendance
 from common import *
@@ -13,13 +15,23 @@ router = APIRouter()
 def health():
     return {"status": "ok"}
 
+@router.get("/api/ready")
+def readiness():
+    """Report whether the configured encoder asset is present."""
+    try:
+        available = active_asset().is_file() and active_asset().stat().st_size > 0
+    except (OSError, ValueError):
+        available = False
+    return JSONResponse({"status": "ready" if available else "model_missing"},
+                        status_code=200 if available else 503)
+
 @router.get("/api/face-model")
 def active_face_model():
     """Public inference contract. Model weights are served from the same origin."""
     model = model_contract(config.FACE_MODEL_ID)
     return {"id": config.FACE_MODEL_ID, "label": model["label"],
             "url": "/models/face/" + model["file"], "dimensions": model["dimensions"],
-            "normalization": model["normalization"]}
+            "normalization": model["normalization"], "sha256": config.FACE_MODEL_SHA256 or None}
 
 @router.get("/api/me")
 def me(user=Depends(current_tg_user), conn=Depends(get_conn)):
