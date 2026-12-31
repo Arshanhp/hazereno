@@ -324,7 +324,7 @@ class App extends React.Component {
         this.state = {
             booting: true, role: 'guest', page: 'نمای کلی', token: authToken(), actorName: '', telegramName: '',
             student: null, needsFaceRefresh: false, faceReference: null,
-            courses: [], sessions: [], classes: [], messages: [], adminOverview: null, adminTeachers: [], adminStudents: [], adminQuery: '',
+            courses: [], sessions: [], classes: [], messages: [], adminOverview: null, adminTeachers: [], adminStudents: [], adminQuery: '', activeFaceModel: null,
             error: '', notice: '', noticeKind: 'success', busy: false, loginBusy: false,
             showCourseForm: false, showSessionForm: false, showTeacherForm: false, showStudentForm: false, showRosterAdd: false,
             selectedCourseId: null, selectedSessionId: null, detail: null, detailSettings: null, displayCode: null, roster: [], excuses: [], summaries: [], voices: [],
@@ -397,8 +397,8 @@ class App extends React.Component {
         this.setState({ courses: results[0].status === 'fulfilled' ? results[0].value : [], sessions: results[1].status === 'fulfilled' ? results[1].value : [] });
     }
     async loadAdminData() {
-        const results = await Promise.allSettled([api('/admin/overview'), api('/admin/teachers'), api('/admin/students')]);
-        this.setState({ adminOverview: results[0].status === 'fulfilled' ? results[0].value : null, adminTeachers: results[1].status === 'fulfilled' ? results[1].value : [], adminStudents: results[2].status === 'fulfilled' ? results[2].value : [] });
+        const results = await Promise.allSettled([api('/admin/overview'), api('/admin/teachers'), api('/admin/students'), api('/face-model')]);
+        this.setState({ adminOverview: results[0].status === 'fulfilled' ? results[0].value : null, adminTeachers: results[1].status === 'fulfilled' ? results[1].value : [], adminStudents: results[2].status === 'fulfilled' ? results[2].value : [], activeFaceModel: results[3].status === 'fulfilled' ? results[3].value : null });
     }
     async login(event) {
         event.preventDefault();
@@ -1978,9 +1978,9 @@ class App extends React.Component {
                         React.createElement("span", { className: "system-status-icon" },
                             React.createElement(Icon, { name: "checkCircle" })),
                         React.createElement("div", null,
-                            React.createElement("b", null, "\u0627\u062A\u0635\u0627\u0644 \u067E\u0646\u0644 \u0628\u0631\u0642\u0631\u0627\u0631 \u0627\u0633\u062A"),
-                            React.createElement("p", null, "\u0622\u0645\u0627\u0631 \u0627\u0632 API \u0645\u062F\u06CC\u0631\u06CC\u062A \u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u06CC\u200C\u0634\u0648\u062F. \u062F\u0633\u062A\u0631\u0633\u06CC\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u062F\u0631 \u0633\u0645\u062A \u0633\u0631\u0648\u0631 \u06A9\u0646\u062A\u0631\u0644 \u0645\u06CC\u200C\u0634\u0648\u0646\u062F.")),
-                        React.createElement(Badge, { value: "approved" })))));
+                            React.createElement("b", null, this.state.activeFaceModel?.label || "مدل چهره نامشخص"),
+                            React.createElement("p", null, this.state.activeFaceModel ? `بردار ${formatNumber(this.state.activeFaceModel.dimensions)} بعدی · ${this.state.activeFaceModel.installed ? "فایل مدل نصب شده است" : "فایل مدل روی سرور موجود نیست"}` : "دریافت وضعیت مدل ناموفق بود.")),
+                        React.createElement(Badge, { value: this.state.activeFaceModel?.installed ? "approved" : "needs_revision" })))));
     }
     render() {
         if (this.state.booting)

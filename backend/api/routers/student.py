@@ -29,7 +29,12 @@ def readiness():
 def active_face_model():
     """Public inference contract. Model weights are served from the same origin."""
     model = model_contract(config.FACE_MODEL_ID)
-    return {"id": config.FACE_MODEL_ID, "label": model["label"],
+    asset = active_asset()
+    try:
+        installed = asset.is_file() and asset.stat().st_size > 0
+    except OSError:
+        installed = False
+    return {"id": config.FACE_MODEL_ID, "label": model["label"], "installed": installed,
             "url": "/models/face/" + model["file"], "dimensions": model["dimensions"],
             "normalization": model["normalization"], "sha256": config.FACE_MODEL_SHA256 or None}
 
