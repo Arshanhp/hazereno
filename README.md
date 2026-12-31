@@ -99,7 +99,10 @@ cd backend && python -m pytest -q
 # از ریشه پروژه
 node --test tests/*.test.cjs
 cd web && npm ci && npm run typecheck && npm run build
+npm run test:mobile
 ```
+
+آزمون `test:mobile` ناوبری و عرض صفحه را در شش اندازه نمایشگر و چهار نقش با داده آزمایشی بررسی می‌کند. در صورت نیاز مسیر Chrome یا Chromium را در متغیر `CHROME_PATH` قرار دهید. آزمون دوربین و Telegram WebView روی گوشی واقعی همچنان لازم است.
 
 مسیرهای API در [docs/API.md](docs/API.md) مستند شده‌اند. `/api/health` زنده بودن سرویس و `/api/ready` وجود فایل مدل فعال را بررسی می‌کند.
 

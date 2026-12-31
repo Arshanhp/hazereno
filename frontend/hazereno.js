@@ -422,6 +422,10 @@ class App extends React.Component {
         }
     }
     async logout() {
+        if (this.state.role === 'student' && window.Telegram?.WebApp?.close) {
+            window.Telegram.WebApp.close();
+            return;
+        }
         try {
             if (authToken())
                 await api('/teacher/logout', { method: 'POST' });
@@ -1086,7 +1090,7 @@ class App extends React.Component {
                         React.createElement("b", null, this.state.role === 'admin' ? 'مدیریت سامانه' : this.state.role === 'teacher' ? 'پنل استاد' : 'پنل دانشجو')),
                     React.createElement(Icon, { name: "down", size: 15 })),
                 React.createElement("div", { className: "nav-caption" }, "\u0645\u0646\u0648\u06CC \u0627\u0635\u0644\u06CC"),
-                React.createElement("nav", { className: "side-nav" }, items.map(item => React.createElement("button", { key: item.label, className: 'nav-link ' + (this.state.page === item.label ? 'active' : ''), onClick: () => this.setPage(item.label) },
+                React.createElement("nav", { className: "side-nav" }, items.map(item => React.createElement("button", { key: item.label, "aria-label": item.label, title: item.label, className: 'nav-link ' + (this.state.page === item.label ? 'active' : ''), onClick: () => this.setPage(item.label) },
                     React.createElement(Icon, { name: item.icon, size: 19 }),
                     React.createElement("span", null, item.label),
                     item.label === 'پیام‌ها' && unread > 0 ? React.createElement("em", null, formatNumber(unread)) : null,
@@ -1125,6 +1129,8 @@ class App extends React.Component {
                             React.createElement(Icon, { name: "chevron", size: 14 }),
                             React.createElement("b", null, this.state.page))),
                     React.createElement("div", { className: "topbar-actions" },
+                        React.createElement("button", { className: "top-icon-btn compact-logout", "aria-label": "\u062E\u0631\u0648\u062C \u0627\u0632 \u062D\u0633\u0627\u0628", title: "\u062E\u0631\u0648\u062C \u0627\u0632 \u062D\u0633\u0627\u0628", onClick: () => this.logout() },
+                            React.createElement(Icon, { name: "logout", size: 19 })),
                         React.createElement("div", { className: "date-pill" },
                             React.createElement(Icon, { name: "calendar", size: 16 }),
                             React.createElement("span", null, new Date().toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' }))),
