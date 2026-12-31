@@ -12,5 +12,5 @@
     "outFile": "../frontend/hazereno.js",
     "noEmitOnError": true
   },
-  "files": ["src/runtime.d.ts", "src/types.ts", "src/api.ts", "src/face.ts", "src/main.tsx"]
+  "files": ["src/runtime.d.ts", "src/types.ts", "src/api.ts", "src/face.ts", "src/camera.ts", "src/main.tsx"]
 }

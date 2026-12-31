@@ -204,6 +204,91 @@ function countHandFingers(landmarks) {
     }
     return count;
 }
+function cameraError(error) {
+    switch (error?.name) {
+        case 'NotAllowedError':
+        case 'SecurityError':
+            return 'اجازه دوربین داده نشد. در تنظیمات اندروید به تلگرام اجازه دوربین بده و دسترسی دوربین همین Mini App را هم تأیید کن.';
+        case 'NotReadableError':
+        case 'AbortError':
+            return 'دوربین در دسترس نیست. برنامه‌های دیگری که از دوربین استفاده می‌کنند را ببند و دوباره امتحان کن.';
+        case 'NotFoundError':
+        case 'OverconstrainedError':
+            return 'دوربین مناسب پیدا نشد. دسترسی دوربین و تنظیمات دستگاه را بررسی کن.';
+        default:
+            return error?.message || 'نمایش دوربین ناموفق بود. دوباره امتحان کن.';
+    }
+}
+async function acquireCamera(facing) {
+    if (!window.isSecureContext)
+        throw new Error('دوربین به اتصال HTTPS نیاز دارد.');
+    if (!navigator.mediaDevices?.getUserMedia)
+        throw new Error('این WebView از دوربین زنده پشتیبانی نمی‌کند. تلگرام و Android System WebView را به‌روز کن.');
+    const requests = [
+        { audio: false, video: { facingMode: { exact: facing }, width: { ideal: 960 }, height: { ideal: 720 } } },
+        { audio: false, video: { facingMode: { ideal: facing } } },
+        { audio: false, video: true }
+    ];
+    for (let i = 0; i < requests.length; i++) {
+        try {
+            return await navigator.mediaDevices.getUserMedia(requests[i]);
+        }
+        catch (error) {
+            const name = error?.name;
+            if (i === requests.length - 1 || !['OverconstrainedError', 'NotFoundError', 'TypeError'].includes(name)) {
+                throw new Error(cameraError(error));
+            }
+        }
+    }
+    throw new Error('دوربین باز نشد.');
+}
+function releaseCamera(stream) {
+    stream?.getTracks().forEach(track => track.stop());
+}
+async function showCamera(video, stream) {
+    // Android WebView needs a muted inline video attached to the DOM before playback.
+    video.muted = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    if (video.srcObject !== stream)
+        video.srcObject = stream;
+    let timer;
+    let cleanup = () => { };
+    try {
+        await Promise.race([
+            (async () => {
+                await video.play();
+                if (video.readyState >= 2 && video.videoWidth > 0)
+                    return;
+                await new Promise((resolve, reject) => {
+                    const onFrame = () => { if (video.videoWidth > 0) {
+                        cleanup();
+                        resolve();
+                    } };
+                    const onError = () => { cleanup(); reject(new Error('تصویر دوربین دریافت نشد.')); };
+                    cleanup = () => {
+                        video.removeEventListener('loadeddata', onFrame);
+                        video.removeEventListener('error', onError);
+                    };
+                    video.addEventListener('loadeddata', onFrame);
+                    video.addEventListener('error', onError);
+                });
+            })(),
+            new Promise((_, reject) => { timer = window.setTimeout(() => reject(new Error('دوربین روشن شد ولی تصویر دریافت نشد. دوربین را ببند و دوباره فعال کن.')), 12000); })
+        ]);
+    }
+    catch (error) {
+        video.srcObject = null;
+        releaseCamera(stream);
+        throw new Error(cameraError(error));
+    }
+    finally {
+        cleanup();
+        window.clearTimeout(timer);
+    }
+}
 /* حاضرینو — React + TypeScript UI. React is served locally from /vendor to keep Telegram WebView independent from CDNs. */
 const h = React.createElement;
 const statusLabels = {
@@ -2085,6 +2170,8 @@ class AttendanceWizard extends React.Component {
         this.frontVideo = null;
         this.rearStream = null;
         this.frontStream = null;
+        this.cameraRequest = 0;
+        this.liveCanvas = null;
         this.hands = null;
         this.audioRecorder = null;
         this.audioStream = null;
@@ -2100,7 +2187,7 @@ class AttendanceWizard extends React.Component {
         this.lastUiUpdate = 0;
         this.state = { step: 'code', code: '', session: null, location: null, gpsSkip: false, photo: '', challenge: null, message: '', error: '', busy: false, fingerCount: null, statusText: '', result: null, voiceRecording: false, voiceBusy: false, voiceSent: false, summaryText: '', summarySent: false };
     }
-    componentWillUnmount() { this.stopped = true; this.stopCameras(); try {
+    componentWillUnmount() { this.cameraRequest++; this.stopped = true; this.stopCameras(); try {
         this.hands?.close?.();
     }
     catch (_) { } }
@@ -2110,7 +2197,7 @@ class AttendanceWizard extends React.Component {
         this.frontVideo.srcObject = null; }
     stopRear() { this.rearStream?.getTracks().forEach(t => t.stop()); this.rearStream = null; if (this.rearVideo)
         this.rearVideo.srcObject = null; }
-    stopFront() { this.frontStream?.getTracks().forEach(t => t.stop()); this.frontStream = null; if (this.frontVideo)
+    stopFront() { this.liveCanvas = null; this.frontStream?.getTracks().forEach(t => t.stop()); this.frontStream = null; if (this.frontVideo)
         this.frontVideo.srcObject = null; }
     async checkCode() { this.setState({ busy: true, error: '', message: '' }); try {
         const session = await api(`/session/${encodeURIComponent(digitsOnly(this.state.code))}`);
@@ -2143,20 +2230,38 @@ class AttendanceWizard extends React.Component {
     } }, (e) => this.setState({ error: e.code === 1 ? 'دسترسی موقعیت مکانی رد شد. از تنظیمات گوشی اجازه بده یا با اجازه استاد این مرحله را رد کن.' : 'دریافت GPS ناموفق بود؛ نزدیک پنجره برو و دوباره امتحان کن.', busy: false }), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); }
     async skipGps() { if (!this.state.session?.gps_skip_allowed)
         return; this.setState({ gpsSkip: true, step: 'class', busy: false, error: '', message: 'مرحله GPS با اجازه استاد رد می‌شود و این موضوع در سابقه ثبت خواهد شد.' }); }
-    async startRearCamera() { try {
-        if (!navigator.mediaDevices?.getUserMedia)
-            throw new Error('مرورگر دوربین را پشتیبانی نمی‌کند. از تلگرام به‌روز و اتصال HTTPS استفاده کن.');
+    async startRearCamera() {
+        if (this.state.busy)
+            return;
+        const request = ++this.cameraRequest;
         this.stopRear();
-        this.rearStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
-        if (this.rearVideo) {
-            this.rearVideo.srcObject = this.rearStream;
-            await this.rearVideo.play();
+        this.setState({ busy: true, error: '', message: 'در حال بازکردن دوربین…' });
+        let stream = null;
+        try {
+            stream = await acquireCamera('environment');
+            if (request !== this.cameraRequest) {
+                releaseCamera(stream);
+                return;
+            }
+            this.rearStream = stream;
+            // Reveal the video before waiting for frames. Some Android WebViews suspend hidden video.
+            await new Promise(resolve => this.setState({ message: 'در حال نمایش تصویر دوربین…' }, resolve));
+            if (!this.rearVideo)
+                throw new Error('نمای دوربین آماده نیست.');
+            await showCamera(this.rearVideo, stream);
+            if (request !== this.cameraRequest) {
+                releaseCamera(stream);
+                return;
+            }
+            this.setState({ busy: false, message: 'دوربین پشت روشن است؛ محیط کلاس یا تخته را در کادر بگیر.', error: '' });
         }
-        this.setState({ message: 'دوربین پشت روشن است؛ محیط کلاس یا تخته را در کادر بگیر.', error: '' });
+        catch (error) {
+            releaseCamera(stream);
+            this.stopRear();
+            if (request === this.cameraRequest)
+                this.setState({ busy: false, error: cameraError(error), message: '' });
+        }
     }
-    catch (e) {
-        this.setState({ error: e.message || 'دوربین پشت باز نشد.' });
-    } }
     async captureClassPhoto() { try {
         if (!this.rearVideo || !this.rearStream)
             throw new Error('ابتدا دوربین پشت را فعال کن.');
@@ -2169,100 +2274,142 @@ class AttendanceWizard extends React.Component {
     } }
     async initHands() { if (this.hands)
         return this.hands; await loadScriptOnce('/mediapipe/hands/hands.js'); if (!window.Hands)
-        throw new Error('MediaPipe Hands نصب نیست؛ اسکریپت deploy/fetch_client_models.sh را اجرا کن.'); const hands = new window.Hands({ locateFile: (file) => `/mediapipe/hands/${file}` }); hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .55, minTrackingConfidence: .5 }); hands.onResults((results) => { const all = results.multiHandLandmarks || []; this.latestCount = all.length === 1 ? countHandFingers(all[0]) : null; }); if (typeof hands.initialize === 'function')
+        throw new Error('MediaPipe Hands نصب نیست؛ اسکریپت deploy/fetch_client_models.sh را اجرا کن.'); const hands = new window.Hands({ locateFile: (file) => `/mediapipe/hands/${file}` }); hands.setOptions({ maxNumHands: 1, modelComplexity: /Android/i.test(navigator.userAgent) ? 0 : 1, minDetectionConfidence: .55, minTrackingConfidence: .5 }); hands.onResults((results) => { const all = results.multiHandLandmarks || []; this.latestCount = all.length === 1 ? countHandFingers(all[0]) : null; }); if (typeof hands.initialize === 'function')
         await hands.initialize(); this.hands = hands; return hands; }
-    async startLiveness() { this.setState({ busy: true, error: '', message: 'در حال آماده‌سازی مدل‌های دوربین…' }); try {
-        const challenge = await api('/challenge', { method: 'POST', body: { session_code: this.state.code } });
-        const [human, hands] = await Promise.all([getHuman(), this.initHands()]);
+    async startLiveness() {
+        if (this.state.busy)
+            return;
+        const request = ++this.cameraRequest;
         this.stopped = false;
-        this.liveStage = 'fingers';
-        this.fingerStreak = 0;
-        this.yawStreak = 0;
-        this.baselineYaw = [];
-        this.frontFrame = null;
-        this.latestCount = null;
-        this.liveStartedAt = Date.now();
-        this.setState({ challenge, step: 'live', fingerCount: null, busy: false, statusText: `${formatNumber(challenge.fingers)} انگشت را نشان بده.`, message: `چالش تا ${formatNumber(challenge.ttl)} ثانیه معتبر است.` }, async () => { try {
-            this.frontStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' }, width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
-            if (this.frontVideo) {
-                this.frontVideo.srcObject = this.frontStream;
-                await this.frontVideo.play();
+        this.setState({ busy: true, error: '', message: 'در حال بازکردن دوربین جلو…' });
+        let stream = null;
+        try {
+            stream = await acquireCamera('user');
+            if (request !== this.cameraRequest) {
+                releaseCamera(stream);
+                return;
             }
+            this.frontStream = stream;
+            this.setState({ message: 'در حال آماده‌سازی مدل‌های پردازش…' });
+            const human = await getHuman();
+            const hands = await this.initHands();
+            if (request !== this.cameraRequest) {
+                releaseCamera(stream);
+                return;
+            }
+            // Start the server deadline only after camera and models are ready.
+            const challenge = await api('/challenge', { method: 'POST', body: { session_code: this.state.code } });
+            if (request !== this.cameraRequest) {
+                releaseCamera(stream);
+                return;
+            }
+            this.liveStage = 'fingers';
+            this.fingerStreak = 0;
+            this.yawStreak = 0;
+            this.baselineYaw = [];
+            this.frontFrame = null;
+            this.latestCount = null;
+            await new Promise(resolve => this.setState({ challenge, step: 'live', fingerCount: null, busy: false, statusText: `${formatNumber(challenge.fingers)} انگشت را نشان بده.`, message: `چالش تا ${formatNumber(challenge.ttl)} ثانیه معتبر است.` }, resolve));
+            if (!this.frontVideo)
+                throw new Error('نمای دوربین آماده نیست.');
+            await showCamera(this.frontVideo, stream);
+            if (request !== this.cameraRequest) {
+                releaseCamera(stream);
+                return;
+            }
+            this.liveStartedAt = Date.now();
             this.runLiveLoop(human, hands);
         }
-        catch (e) {
-            this.setState({ error: e.message || 'دوربین جلو باز نشد.' });
+        catch (error) {
+            releaseCamera(stream);
             this.stopFront();
-        } });
+            if (request === this.cameraRequest)
+                this.setState({ error: cameraError(error), busy: false, step: 'liveReady', message: '' });
+        }
     }
-    catch (e) {
-        this.setState({ error: e.message, busy: false, step: 'liveReady' });
-    } }
-    async runLiveLoop(human, hands) { if (this.stopped)
-        return; if (Date.now() - this.liveStartedAt > 90000) {
-        this.stopFront();
-        this.setState({ error: 'مهلت آزمون تمام شد؛ دوباره شروع کن.', step: 'liveReady' });
-        return;
-    } if (!this.frontVideo || this.frontVideo.readyState < 2) {
-        window.setTimeout(() => this.runLiveLoop(human, hands), 120);
-        return;
-    } try {
-        const result = await human.detect(this.frontVideo);
-        await hands.send({ image: this.frontVideo });
-        const yaw = faceYaw(result);
-        const count = this.latestCount;
-        const challenge = this.state.challenge;
-        if (!this.frontFrame && yaw !== null && Math.abs(yaw) <= 12 && result.face?.length === 1)
-            this.frontFrame = cameraCanvas(this.frontVideo, 1600);
-        if (this.liveStage === 'fingers') {
-            this.fingerStreak = count === challenge.fingers ? this.fingerStreak + 1 : 0;
-            if (Date.now() - this.lastUiUpdate > 350) {
-                this.lastUiUpdate = Date.now();
-                this.setState({ fingerCount: count, statusText: `تعداد تشخیص‌داده‌شده: ${count === null ? 'نامشخص' : formatNumber(count)} · پایداری ${formatNumber(this.fingerStreak)}/۸` });
-            }
-            if (this.fingerStreak >= 8) {
-                this.liveStage = 'baseline';
-                this.baselineYaw = [];
-                this.setState({ statusText: 'تعداد انگشت تأیید شد؛ دست را پایین بیاور و سرت را مستقیم نگه دار.' });
-            }
+    async runLiveLoop(human, hands) {
+        if (this.stopped)
+            return;
+        if (Date.now() - this.liveStartedAt > 90000) {
+            this.stopFront();
+            this.setState({ error: 'مهلت آزمون تمام شد؛ دوباره شروع کن.', step: 'liveReady' });
+            return;
         }
-        else if (this.liveStage === 'baseline') {
-            if (yaw !== null) {
-                this.baselineYaw.push(yaw);
-                if (this.baselineYaw.length > 10)
-                    this.baselineYaw.shift();
-            }
-            if (this.baselineYaw.length >= 5) {
-                this.liveStage = 'turn';
-                this.setState({ statusText: `حالا سرت را به سمت ${challenge.direction === 'left' ? 'چپ' : 'راست'} بچرخان و کمی نگه دار.` });
-            }
+        if (!this.frontVideo || this.frontVideo.readyState < 2) {
+            window.setTimeout(() => this.runLiveLoop(human, hands), 120);
+            return;
         }
-        else if (this.liveStage === 'turn') {
-            if (yaw === null || this.baselineYaw.length < 5)
-                this.yawStreak = 0;
-            else {
-                const sorted = [...this.baselineYaw].sort((a, b) => a - b);
-                const base = sorted[Math.floor(sorted.length / 2)];
-                const delta = yaw - base;
-                const sign = challenge.direction === 'left' ? -1 : 1;
-                this.yawStreak = delta * sign > 0 && Math.abs(delta) >= 10 ? this.yawStreak + 1 : 0;
+        try {
+            const video = this.frontVideo;
+            const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+            const width = Math.max(1, Math.round(video.videoWidth * scale)), height = Math.max(1, Math.round(video.videoHeight * scale));
+            const frame = this.liveCanvas || (this.liveCanvas = document.createElement('canvas'));
+            if (frame.width !== width)
+                frame.width = width;
+            if (frame.height !== height)
+                frame.height = height;
+            const context = frame.getContext('2d');
+            if (!context)
+                throw new Error('پردازش تصویر در دسترس نیست.');
+            context.drawImage(video, 0, 0, width, height);
+            const result = await human.detect(frame);
+            await hands.send({ image: frame });
+            const yaw = faceYaw(result);
+            const count = this.latestCount;
+            const challenge = this.state.challenge;
+            if (!this.frontFrame && yaw !== null && Math.abs(yaw) <= 12 && result.face?.length === 1)
+                this.frontFrame = cameraCanvas(this.frontVideo, 1600);
+            if (this.liveStage === 'fingers') {
+                this.fingerStreak = count === challenge.fingers ? this.fingerStreak + 1 : 0;
                 if (Date.now() - this.lastUiUpdate > 350) {
                     this.lastUiUpdate = Date.now();
-                    this.setState({ statusText: `چرخش سر: ${delta.toFixed(0)}° · فریم پایدار ${formatNumber(this.yawStreak)}/۴` });
+                    this.setState({ fingerCount: count, statusText: `تعداد تشخیص‌داده‌شده: ${count === null ? 'نامشخص' : formatNumber(count)} · پایداری ${formatNumber(this.fingerStreak)}/۸` });
                 }
-                if (this.yawStreak >= 4) {
-                    this.liveStage = 'complete';
-                    this.stopped = true;
-                    this.stopFront();
-                    await this.completeAttendance(human);
-                    return;
+                if (this.fingerStreak >= 8) {
+                    this.liveStage = 'baseline';
+                    this.baselineYaw = [];
+                    this.setState({ statusText: 'تعداد انگشت تأیید شد؛ دست را پایین بیاور و سرت را مستقیم نگه دار.' });
+                }
+            }
+            else if (this.liveStage === 'baseline') {
+                if (yaw !== null) {
+                    this.baselineYaw.push(yaw);
+                    if (this.baselineYaw.length > 10)
+                        this.baselineYaw.shift();
+                }
+                if (this.baselineYaw.length >= 5) {
+                    this.liveStage = 'turn';
+                    this.setState({ statusText: `حالا سرت را به سمت ${challenge.direction === 'left' ? 'چپ' : 'راست'} بچرخان و کمی نگه دار.` });
+                }
+            }
+            else if (this.liveStage === 'turn') {
+                if (yaw === null || this.baselineYaw.length < 5)
+                    this.yawStreak = 0;
+                else {
+                    const sorted = [...this.baselineYaw].sort((a, b) => a - b);
+                    const base = sorted[Math.floor(sorted.length / 2)];
+                    const delta = yaw - base;
+                    const sign = challenge.direction === 'left' ? -1 : 1;
+                    this.yawStreak = delta * sign > 0 && Math.abs(delta) >= 10 ? this.yawStreak + 1 : 0;
+                    if (Date.now() - this.lastUiUpdate > 350) {
+                        this.lastUiUpdate = Date.now();
+                        this.setState({ statusText: `چرخش سر: ${delta.toFixed(0)}° · فریم پایدار ${formatNumber(this.yawStreak)}/۴` });
+                    }
+                    if (this.yawStreak >= 4) {
+                        this.liveStage = 'complete';
+                        this.stopped = true;
+                        this.stopFront();
+                        await this.completeAttendance(human);
+                        return;
+                    }
                 }
             }
         }
+        catch (e) {
+            console.warn('live frame', e);
+        }
+        window.setTimeout(() => this.runLiveLoop(human, hands), 110);
     }
-    catch (e) {
-        console.warn('live frame', e);
-    } window.setTimeout(() => this.runLiveLoop(human, hands), 110); }
     async completeAttendance(human) { this.setState({ step: 'submitting', busy: true, message: 'آزمون کامل شد؛ در حال تطبیق چهره و ثبت حضور…', error: '' }); try {
         if (!this.frontFrame)
             throw new Error('فریم مستقیم چهره ثبت نشد؛ آزمون را دوباره انجام بده.');
@@ -2416,15 +2563,12 @@ class AttendanceWizard extends React.Component {
                             React.createElement("b", null, "\u0639\u06A9\u0633 \u0645\u062D\u06CC\u0637 \u06A9\u0644\u0627\u0633"),
                             React.createElement("p", null, "\u0628\u0627 \u062F\u0648\u0631\u0628\u06CC\u0646 \u067E\u0634\u062A \u06CC\u06A9 \u0639\u06A9\u0633 \u0627\u0632 \u0645\u062D\u06CC\u0637 \u06CC\u0627 \u062A\u062E\u062A\u0647 \u0628\u06AF\u06CC\u0631. \u0639\u06A9\u0633 \u0628\u0631\u0627\u06CC \u0628\u0627\u0632\u0628\u06CC\u0646\u06CC \u0627\u0633\u062A\u0627\u062F \u0627\u0633\u062A \u0648 \u067E\u0631\u062F\u0627\u0632\u0634 \u0686\u0647\u0631\u0647 \u0631\u0648\u06CC \u0622\u0646 \u0627\u0646\u062C\u0627\u0645 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F."))),
                     React.createElement("div", { className: "camera-container" },
-                        React.createElement("video", { ref: (el) => { this.rearVideo = el; if (el && this.rearStream && el.srcObject !== this.rearStream) {
-                                el.srcObject = this.rearStream;
-                                el.play().catch(() => { });
-                            } }, autoPlay: true, playsInline: true, muted: true, className: this.rearStream ? 'camera-video' : 'camera-video camera-placeholder' }),
+                        React.createElement("video", { ref: (el) => { this.rearVideo = el; }, autoPlay: true, playsInline: true, muted: true, className: this.rearStream ? 'camera-video' : 'camera-video camera-placeholder' }),
                         !this.rearStream && React.createElement("div", { className: "camera-empty" },
                             React.createElement(Icon, { name: "camera", size: 32 }),
                             React.createElement("span", null, "\u0628\u0631\u0627\u06CC \u0634\u0631\u0648\u0639\u060C \u062F\u0648\u0631\u0628\u06CC\u0646 \u067E\u0634\u062A \u0631\u0627 \u0641\u0639\u0627\u0644 \u06A9\u0646")),
                         React.createElement("span", { className: "camera-hint" }, "\u062F\u0648\u0631\u0628\u06CC\u0646 \u067E\u0634\u062A")),
-                    React.createElement("div", { className: "wizard-button-row" }, !this.rearStream ? React.createElement(Button, { className: "full", onClick: () => this.startRearCamera() },
+                    React.createElement("div", { className: "wizard-button-row" }, !this.rearStream ? React.createElement(Button, { className: "full", onClick: () => this.startRearCamera(), disabled: this.state.busy },
                         React.createElement(Icon, { name: "camera" }),
                         " \u0641\u0639\u0627\u0644\u200C\u06A9\u0631\u062F\u0646 \u062F\u0648\u0631\u0628\u06CC\u0646 \u067E\u0634\u062A") : React.createElement(Button, { className: "full", onClick: () => this.captureClassPhoto() },
                         React.createElement(Icon, { name: "check" }),
@@ -2454,10 +2598,7 @@ class AttendanceWizard extends React.Component {
                                 "\u0633\u0631 \u0628\u0647 \u0633\u0645\u062A ",
                                 this.state.challenge?.direction === 'left' ? 'چپ' : 'راست'))),
                     React.createElement("div", { className: "camera-container live-camera" },
-                        React.createElement("video", { ref: (el) => { this.frontVideo = el; if (el && this.frontStream && el.srcObject !== this.frontStream) {
-                                el.srcObject = this.frontStream;
-                                el.play().catch(() => { });
-                            } }, autoPlay: true, playsInline: true, muted: true, className: "camera-video" }),
+                        React.createElement("video", { ref: (el) => { this.frontVideo = el; }, autoPlay: true, playsInline: true, muted: true, className: "camera-video" }),
                         React.createElement("span", { className: "camera-hint" }, "\u062F\u0648\u0631\u0628\u06CC\u0646 \u062C\u0644\u0648")),
                     React.createElement("div", { className: "live-status" },
                         React.createElement("span", { className: "live-pulse" }),
