@@ -5,8 +5,8 @@ MODELS = {
         "label": "MobileFaceNet (ArcFace w600k)", "file": "w600k_mbf.onnx",
         "dimensions": 512, "normalization": "arcface", "threshold": 0.40,
     },
-    "sface-2021dec-v1": {
-        "label": "SFace 2021dec", "file": "sface_2021dec.onnx",
+    "sface-2021dec-int8-v1": {
+        "label": "SFace 2021dec INT8", "file": "sface_2021dec_int8.onnx",
         "dimensions": 128, "normalization": "rgb255", "threshold": 0.363,
     },
     "edgeface-xs-gamma06-v1": {

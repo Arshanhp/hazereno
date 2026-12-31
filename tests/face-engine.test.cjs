@@ -25,7 +25,7 @@ class Canvas {
 
 for (const [id, dimensions, normalization] of [
   ['arcface-mobilefacenet-w600k-v1', 512, 'arcface'],
-  ['sface-2021dec-v1', 128, 'rgb255'],
+  ['sface-2021dec-int8-v1', 128, 'rgb255'],
   ['edgeface-xs-gamma06-v1', 512, 'arcface'],
   ['edgeface-xxs-v1', 512, 'arcface']
 ]) {
