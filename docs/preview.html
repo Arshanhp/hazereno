@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172344">
+<title>پیش‌نمایش حاضرینو</title>
+<style>
+:root{--ink:#192747;--muted:#647391;--blue:#485fe5;--navy:#172344;--mint:#15a992;--line:#e4e9f3;--bg:#f3f6fc;--white:#fff;--shadow:0 12px 38px #263c7510}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #88a0ff;outline-offset:3px}button{border:0}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.shell{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--navy);color:#dce5ff;padding:27px 17px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:24px}.brand{display:flex;align-items:center;gap:12px}.brandmark{width:45px;height:45px;border-radius:16px;background:linear-gradient(145deg,#8495ff,#465cdb);display:grid;place-items:center;color:white;font-size:28px;font-weight:bold;box-shadow:0 8px 20px #0002}.brand b{font-size:23px;color:white;line-height:1.4}.brand small,.profile small{display:block;color:#a9b7df;font-size:11px}.side-label{color:#96a8d4;font-size:11px;padding:0 12px;margin-bottom:-15px}.nav{display:flex;flex-direction:column;gap:7px}.nav button{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;color:#c4d0ef;background:transparent;text-align:right}.nav button:hover,.nav button.active{color:white;background:#344573}.nav button.active{box-shadow:inset -3px 0 #83a0ff}.profile{margin-top:auto;border-top:1px solid #ffffff21;padding-top:19px;display:flex;gap:10px;align-items:center}.avatar{width:40px;height:40px;border-radius:14px;background:#e4eaff;color:#4055cc;display:grid;place-items:center;font-weight:bold;flex-shrink:0}.profile .avatar{background:#344573;color:#d9e5ff}
+.main{min-width:0}.top{min-height:76px;background:#ffffffd9;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 30px;position:sticky;top:0;z-index:2;backdrop-filter:blur(12px)}.crumb{font-size:14px;font-weight:bold}.crumb span{color:var(--muted);font-weight:normal}.switch{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:#eef2fb}.switch button{border-radius:10px;padding:7px 13px;color:var(--muted);background:transparent;white-space:nowrap}.switch button.active{background:white;color:var(--blue);box-shadow:0 2px 8px #334e8a18;font-weight:bold}.content{max-width:1350px;margin:auto;padding:27px 30px 45px}.notice{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:#52628c;background:#e8edff;border-radius:20px;padding:4px 11px;margin-bottom:16px}.dot{height:8px;width:8px;background:#667bea;border-radius:50%}
+.hero{position:relative;overflow:hidden;border-radius:25px;background:linear-gradient(120deg,#293c7b,#485fdc 70%,#647ef5);color:white;padding:30px;min-height:210px;display:flex;align-items:center;box-shadow:var(--shadow)}.hero:before,.hero:after{content:"";position:absolute;border:1px solid #ffffff27;border-radius:50%;width:310px;height:310px;left:-70px;top:-85px}.hero:after{width:410px;height:410px;left:-120px;top:-135px}.hero-text{position:relative;z-index:1;max-width:67%}.eyebrow{display:inline-flex;align-items:center;gap:6px;background:#ffffff24;border:1px solid #ffffff2a;padding:3px 11px;border-radius:20px;font-size:11px}.hero h1{margin:9px 0 3px;font-size:clamp(23px,3.2vw,38px);line-height:1.6}.hero p{margin:0 0 17px;color:#e1e8ff}.primary,.secondary{border-radius:12px;padding:9px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:bold}.primary{background:white;color:#344dcc}.secondary{background:#eaf0ff;color:#344dcc}.hero-art{position:absolute;left:6%;top:50%;transform:translateY(-50%) rotate(-7deg);width:22%;max-width:195px;z-index:1;filter:drop-shadow(0 12px 12px #14276355)}.hero-art svg{width:100%;height:auto;stroke:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:19px 0}.stat,.panel,.card{background:var(--white);border:1px solid var(--line);border-radius:19px;box-shadow:var(--shadow)}.stat{padding:16px;min-width:0}.stat-icon,.item-icon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:#e9edff;color:#485fe5}.stat-icon.green,.item-icon.green{background:#dff8f1;color:#087c69}.stat-icon.purple,.item-icon.purple{background:#efe9ff;color:#7654cc}.stat-icon.amber,.item-icon.amber{background:#fff1d9;color:#a66a11}.stat b{display:block;font-size:26px;line-height:1.5;margin-top:7px}.stat span,.muted{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:15px}.panel{padding:20px;min-width:0}.panel h2,.section-head h2{font-size:19px;margin:0}.panel-head,.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}.panel-head p,.section-head p{margin:2px 0 0;color:var(--muted);font-size:12px}.link{color:var(--blue);background:transparent;font-size:12px;font-weight:bold;white-space:nowrap}.row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid var(--line)}.row-text{flex:1;min-width:0}.row-text b{display:block;font-size:14px}.row-text small{color:var(--muted);font-size:11px}.pill{font-size:10px;font-weight:bold;padding:4px 9px;border-radius:20px;background:#e9edff;color:#4056c7;white-space:nowrap}.pill.green{background:#dff7ee;color:#08745c}.pill.amber{background:#fff0d6;color:#885a13}.pill.gray{background:#edf0f6;color:#65718a}.progress{height:8px;background:#e9edf7;border-radius:9px;overflow:hidden;margin:13px 0 4px}.progress i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7388ff,#4e65e8)}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.card{padding:17px;min-width:0}.card h3{margin:8px 0 2px;font-size:16px}.card p{color:var(--muted);margin:0 0 10px}.footer{padding:15px 30px;color:var(--muted);font-size:11px;text-align:center}.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#101b3d77;padding:16px}.overlay[hidden]{display:none}.dialog{background:white;border-radius:22px;padding:23px;width:min(420px,100%);box-shadow:0 18px 60px #101b3d44}.dialog h2{margin:0 0 6px}.dialog p{color:var(--muted)}.dialog-actions{display:flex;gap:8px;justify-content:flex-end}.dialog .primary{background:var(--blue);color:white}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:10px 18px;border-radius:12px;z-index:7;box-shadow:var(--shadow)}.toast[hidden]{display:none}
+@media(max-width:1050px){.shell{grid-template-columns:190px minmax(0,1fr)}.content{padding:22px}.top{padding:12px 22px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:700px){.shell{display:block}.sidebar{position:fixed;inset:auto 0 0;height:calc(65px + env(safe-area-inset-bottom,0px));padding:3px 7px env(safe-area-inset-bottom,0px);z-index:3;display:block}.sidebar .brand,.side-label,.profile{display:none}.nav{flex-direction:row;justify-content:space-around;height:60px;gap:2px}.nav button{flex:1;min-width:0;padding:5px 2px;flex-direction:column;gap:1px;font-size:10px;justify-content:center;white-space:nowrap}.nav button.active{box-shadow:inset 0 2px #83a0ff}.nav svg{width:19px;height:19px}.top{position:static;flex-direction:column;align-items:stretch;padding:12px 15px;gap:8px}.switch button{flex:1}.content{padding:15px 13px 28px}.hero{padding:19px;min-height:170px}.hero-text{max-width:72%}.hero-art{left:3%;width:23%}.hero p{font-size:12px}.stats{gap:8px;margin:12px 0}.stat{padding:12px}.panel{padding:15px}.cards{grid-template-columns:1fr}.footer{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}.toast{bottom:80px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h15v16H6a2 2 0 0 1-2-2zM4 16h15M8 8h7"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-3a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v3m1-17a4 4 0 0 1 0 8m2 2a6 6 0 0 1 3 6v1"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-1l-5 2 2-5a9 9 0 1 1 16-5z"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zm-4-11 3 3 5-6"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 21h18M6 17v-5m6 5V5m6 12V9"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+</svg>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brandmark">ح</div><div><b>حاضرینو</b><small>سامانه حضور و غیاب</small></div></div>
+    <div class="side-label">منوی محیط کار</div>
+    <nav class="nav" id="nav" aria-label="منوی نقش"></nav>
+    <div class="profile"><div class="avatar" id="avatar">م</div><div><b id="profileName"></b><small id="profileRole"></small></div></div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div class="crumb"><span>حاضرینو / </span><span id="crumb"></span></div>
+      <div class="switch" id="switch" aria-label="انتخاب نقش">
+        <button data-role="admin">مدیر</button><button data-role="teacher">استاد</button><button data-role="student">دانشجو</button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+    <footer class="footer">پیش‌نمایش تعاملی حاضرینو · همه اطلاعات این صفحه نمونه هستند.</footer>
+  </main>
+</div>
+<div class="overlay" id="overlay" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <h2 id="dialogTitle"></h2><p id="dialogText"></p>
+    <div class="dialog-actions"><button class="secondary" id="cancel">بستن</button><button class="primary" id="confirm">تأیید نمونه</button></div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+const icon = name => '<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const art = '<div class="hero-art" aria-hidden="true"><svg viewBox="0 0 180 170"><defs><linearGradient id="artBlue" x2="1" y2="1"><stop stop-color="#9baaff"/><stop offset="1" stop-color="#5269e8"/></linearGradient><linearGradient id="artMint" x2="1" y2="1"><stop stop-color="#8df6dc"/><stop offset="1" stop-color="#20bfa7"/></linearGradient></defs><rect x="10" y="12" width="145" height="140" rx="23" fill="url(#artBlue)"/><rect x="22" y="46" width="121" height="94" rx="12" fill="#f1f5ff"/><path d="M22 59q0-13 13-13h95q13 0 13 13v7H22z" fill="#cbd6ff"/><path d="M40 18v23m85-23v23" stroke="#e2e9ff" stroke-width="6" stroke-linecap="round"/><g fill="#9aacef"><rect x="35" y="78" width="14" height="11" rx="4"/><rect x="58" y="78" width="14" height="11" rx="4"/><rect x="81" y="78" width="14" height="11" rx="4"/><rect x="35" y="99" width="14" height="11" rx="4"/><rect x="58" y="99" width="14" height="11" rx="4"/><rect x="35" y="120" width="14" height="11" rx="4"/></g><circle cx="135" cy="119" r="32" fill="url(#artMint)" stroke="#baffeb" stroke-width="2"/><path d="m120 119 11 11 21-24" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>';
+const roles = {
+ admin:{name:'مدیر سامانه',initial:'م',title:'پنل مدیریت',intro:'نمای کلی حساب‌ها و فعالیت‌های آموزشی را یک‌جا ببین.',nav:[['نمای کلی','home'],['استادان','users'],['دانشجویان','user']],stats:[['استادان فعال','۱۲','users','blue'],['دانشجویان','۳۴۸','user','green'],['درس‌ها','۲۴','book','purple'],['جلسه‌ها','۸۶','calendar','amber']]},
+ teacher:{name:'استاد نمونه',initial:'ا',title:'پنل استاد',intro:'درس‌ها، جلسه‌ها و گزارش حضور دانشجویان را مدیریت کن.',nav:[['نمای کلی','home'],['درس‌ها','book'],['جلسه‌ها','calendar'],['پیام‌رسانی','message']],stats:[['درس‌های من','۴','book','blue'],['جلسه فعال','۲','calendar','green'],['حضور ثبت‌شده','۸۷','users','purple'],['درخواست موجه','۳','shield','amber']]},
+ student:{name:'علی رضایی',initial:'ع',title:'داشبورد دانشجو',intro:'کلاس‌ها، وضعیت حضور و پیام‌های آموزشی‌ات همیشه در دسترس‌اند.',nav:[['نمای کلی','home'],['کلاس‌های من','book'],['پیام‌ها','message'],['حساب کاربری','user']],stats:[['کلاس فعال','۲','calendar','blue'],['درس‌های من','۴','book','purple'],['حضور ثبت‌شده','۱۸','shield','green'],['پیام جدید','۱','message','amber']]}
+};
+const courses=[['ساختمان داده','CS-204','در جریان'],['پایگاه داده','CS-212','در جریان'],['طراحی الگوریتم','CS-301','پایان‌یافته'],['ریاضی گسسته','MA-102','پایان‌یافته']];
+const people=[['مریم احمدی','استاد · ۳ درس'],['حسین کریمی','استاد · ۲ درس'],['سارا محمدی','استاد · ۴ درس']];
+const students=[['علی رضایی','شماره ۴۰۱۲۳۴۵۶'],['سارا نادری','شماره ۴۰۱۲۳۴۵۷'],['امیر حیدری','شماره ۴۰۱۲۳۴۵۸']];
+const messages=[['یادآوری جلسه','جلسه ساختمان داده آماده ثبت حضور است.'],['نتیجه بررسی','درخواست غیبت موجه بررسی شد.'],['پیام استاد','منابع جلسه بعد در کلاس معرفی می‌شوند.']];
+let role='admin',page='نمای کلی',timer,focusBefore;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function row(title,sub,ic,status='',tone='blue'){
+ return '<div class="row"><div class="item-icon '+tone+'">'+icon(ic)+'</div><div class="row-text"><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>'+(status?'<span class="pill '+(status==='در جریان'||status==='فعال'?'green':'gray')+'">'+esc(status)+'</span>':'')+'</div>';
+}
+function panel(title,sub,body,link=''){return '<section class="panel"><div class="panel-head"><div><h2>'+title+'</h2><p>'+sub+'</p></div>'+link+'</div>'+body+'</section>'}
+function link(label,target){return '<button class="link" data-page="'+esc(target)+'">'+label+' ←</button>'}
+function courseRows(){return courses.map(c=>row(c[0],c[1],'book',c[2],'purple')).join('')}
+function messageRows(){return messages.map(m=>row(m[0],m[1],'message','','green')).join('')}
+function stats(){return '<div class="stats">'+roles[role].stats.map(s=>'<div class="stat"><div class="stat-icon '+s[3]+'">'+icon(s[2])+'</div><b>'+s[1]+'</b><span>'+s[0]+'</span></div>').join('')+'</div>'}
+function dashboard(){
+ const r=roles[role];
+ const action=role==='student'?'ثبت حضور':role==='teacher'?'ساخت جلسه':'مدیریت استادان';
+ const hero='<section class="hero"><div class="hero-text"><span class="eyebrow">✦ محیط کار حاضرینو</span><h1>'+r.title+'</h1><p>'+r.intro+'</p><button class="primary" data-action="'+action+'">'+icon(role==='student'?'camera':role==='teacher'?'calendar':'users')+action+'</button></div>'+art+'</section>';
+ if(role==='admin')return hero+stats()+'<div class="grid">'+panel('استادان','حساب‌های آموزشی نمونه',people.map(p=>row(p[0],p[1],'users','فعال')).join(''),link('مشاهده','استادان'))+panel('وضعیت سامانه','نمای خلاصه مدیریت',row('مدل چهره','Buffalo S/SC · ۵۱۲ بعد','shield','فعال','green')+row('گزارش حضور','خروجی CSV و Excel','chart','','purple'))+'</div>';
+ if(role==='teacher')return hero+stats()+'<div class="grid">'+panel('جلسه‌های اخیر','وضعیت کلاس‌های نمونه',courses.slice(0,3).map(c=>row(c[0],c[1],'calendar',c[2],'purple')).join(''),link('همه جلسه‌ها','جلسه‌ها'))+panel('دسترسی سریع','کارهای آموزشی',row('دفتر درس','مدیریت دانشجویان','book')+row('پیام درس','اطلاع‌رسانی به کلاس','message','','green')+row('گزارش‌ها','خروجی حضور و غیاب','chart','','amber'))+'</div>';
+ return hero+stats()+'<div class="grid">'+panel('کلاس‌های فعال','جلسه‌های آماده ثبت حضور',courseRows().split('<div class="row">').slice(0,3).join('<div class="row">'),link('کلاس‌های من','کلاس‌های من'))+panel('آخرین پیام‌ها','اطلاعیه‌های آموزشی',messageRows(),link('همه پیام‌ها','پیام‌ها'))+'</div>';
+}
+function listing(){
+ if(page==='نمای کلی')return dashboard();
+ let body='',sub='اطلاعات نمونه محیط کار';
+ if(page==='استادان')body=people.map(p=>row(p[0],p[1],'users','فعال')).join('');
+ else if(page==='دانشجویان')body=students.map(p=>row(p[0],p[1],'user','فعال','green')).join('');
+ else if(page==='درس‌ها'||page==='کلاس‌های من')body='<div class="cards">'+courses.map(c=>'<article class="card"><div class="item-icon purple">'+icon('book')+'</div><h3>'+c[0]+'</h3><p>کد درس '+c[1]+'</p><span class="pill '+(c[2]==='در جریان'?'green':'gray')+'">'+c[2]+'</span></article>').join('')+'</div>';
+ else if(page==='جلسه‌ها')body=courses.map(c=>row(c[0],c[1]+' · جلسه نمونه','calendar',c[2],'purple')).join('');
+ else if(page==='پیام‌ها'||page==='پیام‌رسانی')body=messageRows();
+ else body=row('علی رضایی','شماره دانشجویی ۴۰۱۲۳۴۵۶','user','فعال','green')+row('نمونه چهره','وضعیت ثبت نمونه مرجع','shield','ثبت‌شده');
+ return '<div class="section-head"><div><h2>'+esc(page)+'</h2><p>'+sub+'</p></div></div><section class="panel">'+body+'</section>';
+}
+function render(){
+ const r=roles[role];
+ document.querySelector('#nav').innerHTML=r.nav.map(n=>'<button data-page="'+esc(n[0])+'" class="'+(page===n[0]?'active':'')+'" '+(page===n[0]?'aria-current="page"':'')+'>'+icon(n[1])+esc(n[0])+'</button>').join('');
+ document.querySelector('#profileName').textContent=r.name;document.querySelector('#profileRole').textContent='محیط آزمایشی';document.querySelector('#avatar').textContent=r.initial;
+ document.querySelector('#crumb').textContent=page;
+ document.querySelectorAll('[data-role]').forEach(b=>{b.classList.toggle('active',b.dataset.role===role);b.setAttribute('aria-pressed',String(b.dataset.role===role))});
+ document.querySelector('#content').innerHTML='<div class="notice"><i class="dot"></i> پیش‌نمایش تعاملی · داده آزمایشی</div>'+listing();
+}
+function openDialog(action){
+ if(action==='مدیریت استادان'){page='استادان';render();return}
+ focusBefore=document.activeElement;
+ document.querySelector('#dialogTitle').textContent=action;
+ document.querySelector('#dialogText').textContent=action==='ثبت حضور'?'در نسخه اصلی، دانشجو کد جلسه را وارد می‌کند و مراحل عکس کلاس و آزمون چهره را می‌گذراند.':'در نسخه اصلی، استاد درس و زمان جلسه را انتخاب می‌کند و کد حضور ساخته می‌شود.';
+ document.querySelector('#overlay').hidden=false;document.querySelector('#cancel').focus();
+}
+function closeDialog(){document.querySelector('#overlay').hidden=true;focusBefore?.focus()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.role){role=b.dataset.role;page='نمای کلی';render()}
+ if(b.dataset.page){page=b.dataset.page;render();window.scrollTo(0,0)}
+ if(b.dataset.action)openDialog(b.dataset.action);
+});
+document.querySelector('#cancel').onclick=closeDialog;
+document.querySelector('#confirm').onclick=()=>{closeDialog();const t=document.querySelector('#toast');t.textContent='این عملیات در پیش‌نمایش نمونه‌سازی شده است.';t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2800)};
+document.querySelector('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeDialog()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('#overlay').hidden)closeDialog()});
+render();
+</script>
+</body>
+</html>

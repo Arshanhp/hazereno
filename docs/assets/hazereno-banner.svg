@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-labelledby="title desc">
+  <title id="title">Hazereno</title>
+  <desc id="desc">A calendar with a check mark on a dark blue gradient background</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#101a36"/><stop offset=".55" stop-color="#202d59"/><stop offset="1" stop-color="#343c80"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#738aff"/><stop offset="1" stop-color="#4157d8"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#82f6db"/><stop offset="1" stop-color="#26bda8"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#687dff" stop-opacity=".46"/><stop offset="1" stop-color="#687dff" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#b4c1ff" opacity=".24"/></pattern>
+    <filter id="shadow" x="-40%" y="-40%" width="190%" height="200%"><feGaussianBlur stdDeviation="13"/></filter>
+    <clipPath id="clip"><rect width="1000" height="300" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="1000" height="300" fill="url(#bg)"/>
+    <ellipse cx="780" cy="145" rx="280" ry="220" fill="url(#glow)"/>
+    <path d="M0 0h310v300H0zM840 0h160v300H840z" fill="url(#dots)"/>
+    <g fill="none" stroke="#9aaaff" stroke-opacity=".15">
+      <circle cx="776" cy="150" r="116"/><circle cx="776" cy="150" r="151"/><circle cx="776" cy="150" r="189"/>
+    </g>
+    <g font-family="Segoe UI,Arial,sans-serif">
+      <rect x="63" y="52" width="127" height="25" rx="12.5" fill="#ffffff" fill-opacity=".09" stroke="#a9b8ff" stroke-opacity=".24"/>
+      <circle cx="79" cy="64.5" r="4" fill="#67e5cb"/>
+      <text x="91" y="69" font-size="11" font-weight="600" letter-spacing="1.2" fill="#d5defe">OPEN SOURCE</text>
+      <text x="60" y="157" font-size="69" font-weight="700" letter-spacing="-3" fill="#fff">Hazereno</text>
+      <text x="64" y="200" font-size="21" fill="#c8d3f9">Smart attendance for education</text>
+      <path d="M65 232h78" stroke="#62e5cd" stroke-width="4" stroke-linecap="round"/>
+      <path d="M154 232h34" stroke="#8091f9" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(679 47) rotate(-8 95 100)">
+      <rect x="8" y="15" width="193" height="197" rx="29" fill="#0a102b" opacity=".55" filter="url(#shadow)"/>
+      <rect width="190" height="193" rx="27" fill="url(#card)" stroke="#a8b5ff" stroke-opacity=".65"/>
+      <rect x="16" y="45" width="158" height="132" rx="17" fill="#f0f4ff"/>
+      <path d="M16 62c0-9 7-17 17-17h124c10 0 17 8 17 17v10H16z" fill="#c8d3ff"/>
+      <g stroke="#dce5ff" stroke-width="7" stroke-linecap="round"><path d="M49 12v31"/><path d="M140 12v31"/></g>
+      <g fill="#9aadef">
+        <rect x="34" y="91" width="18" height="14" rx="5"/><rect x="63" y="91" width="18" height="14" rx="5"/><rect x="92" y="91" width="18" height="14" rx="5"/>
+        <rect x="34" y="118" width="18" height="14" rx="5"/><rect x="63" y="118" width="18" height="14" rx="5"/>
+        <rect x="34" y="145" width="18" height="14" rx="5"/><rect x="63" y="145" width="18" height="14" rx="5"/>
+      </g>
+      <circle cx="142" cy="145" r="38" fill="#1c3451" opacity=".15" transform="translate(0 4)"/>
+      <circle cx="142" cy="145" r="37" fill="url(#mint)" stroke="#b8ffed" stroke-width="2"/>
+      <path d="m125 145 12 12 23-25" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g fill="#8fa3ff"><path d="m630 63 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><circle cx="923" cy="221" r="4"/></g>
+    <circle cx="630" cy="241" r="3" fill="#67e5cb"/>
+  </g>
+</svg>
